@@ -9,6 +9,7 @@
  * component is this component — so it cannot leave redemption to
  * `<bridge-login-form>`. `useEffect(…, [])` → `ngOnInit`, as in login-form.
  */
+import { takeMagicLinkToken } from '@nebulr-group/bridge-auth-core';
 import { Component, EventEmitter, Input, OnInit, Output, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { AuthService } from '../../shared/services/auth.service';
@@ -125,16 +126,9 @@ export class MagicLinkComponent extends TranslatableComponent implements OnInit 
   ngOnInit(): void {
     if (typeof window === 'undefined') return;
 
-    const params = new URLSearchParams(window.location.search);
-    const magicToken = params.get('bridge_magic_link_token');
+    // TBP-918: today's ?bridge_magic_link_token or Bridge 2027's #bridge=magic-link&token=, taken off the URL.
+    const magicToken = takeMagicLinkToken();
     if (!magicToken) return;
-
-    // Drop the token from the URL before redeeming, so a reload or a shared
-    // link cannot replay it.
-    params.delete('bridge_magic_link_token');
-    const newSearch = params.toString();
-    const newUrl = window.location.pathname + (newSearch ? `?${newSearch}` : '');
-    window.history.replaceState({}, '', newUrl);
 
     this.loading.set(true);
     this.errorMsg.set(null);

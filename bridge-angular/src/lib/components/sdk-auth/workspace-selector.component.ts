@@ -9,6 +9,7 @@
  * Reactive translation (§5.1): react's `useBridgeStore((s) => s.profile)` →
  * the `AuthService.profile` signal; `useEffect` load → `ngOnInit`.
  */
+import { isCurrentWorkspace } from '@nebulr-group/bridge-auth-core';
 import {
   Component,
   EventEmitter,
@@ -52,7 +53,7 @@ import { AuthSpinnerComponent } from './shared/spinner.component';
               type="button"
               data-bridge-workspace-item
               [attr.data-tenant-id]="ws.tenant.id"
-              [attr.data-active]="ws.id === currentWorkspaceId()"
+              [attr.data-active]="isActive(ws)"
               [attr.data-loading]="switchingId() === ws.id"
               [disabled]="!!switchingId()"
               (click)="handleSelect(ws)"
@@ -87,6 +88,10 @@ export class WorkspaceSelectorComponent extends TranslatableComponent implements
   private readonly authService = inject(AuthService);
   private readonly profile = this.authService.profile;
   protected readonly currentWorkspaceId = computed(() => this.profile()?.id ?? null);
+  /** TBP-918: matched by workspace id where both sides know it. */
+  protected isActive(ws: Workspace): boolean {
+    return isCurrentWorkspace(ws, this.profile());
+  }
 
   protected readonly workspaces = signal<Workspace[]>([]);
   protected readonly loadError = signal<string | null>(null);

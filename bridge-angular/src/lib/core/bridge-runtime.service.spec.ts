@@ -73,7 +73,30 @@ function token(sub = 'user-1'): string {
   return `${b64url(JSON.stringify({ alg: 'PS256' }))}.${b64url(JSON.stringify(claims))}.sig`;
 }
 
+/** Sockets this file opened and acknowledged to read what they present (TBP-918). */
+const primed = new WeakSet<FakeWebSocket>();
+
+/**
+ * The credential a socket presents. TBP-918: auth-core connects as `anonymous`
+ * and sends the token in each subscribe frame, sent once the connection is
+ * acknowledged, so the socket is opened and acknowledged here if it was not yet.
+ */
 function presented(ws: FakeWebSocket): string {
+  const subscribeAuth = () => {
+    for (const raw of ws.sent) {
+      const f = JSON.parse(raw);
+      if (f.type === 'subscribe' && f.authorization) return f.authorization.Authorization as string;
+    }
+    return undefined;
+  };
+  if (subscribeAuth() === undefined && ws.readyState !== 3) {
+    primed.add(ws);
+    ws.readyState = 1;
+    ws.onopen?.({});
+    ws.message({ type: 'connection_ack' });
+  }
+  const fromFrames = subscribeAuth();
+  if (fromFrames !== undefined) return fromFrames;
   const list = Array.isArray(ws.protocols) ? ws.protocols : [ws.protocols ?? ''];
   const header = list.find((p) => p.startsWith('header-'))!.slice('header-'.length);
   const padded = header.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((header.length + 3) % 4);
@@ -81,9 +104,11 @@ function presented(ws: FakeWebSocket): string {
 }
 
 function connectOk(ws: FakeWebSocket): void {
-  ws.readyState = 1;
-  ws.onopen?.({});
-  ws.message({ type: 'connection_ack' });
+  if (!primed.has(ws)) {
+    ws.readyState = 1;
+    ws.onopen?.({});
+    ws.message({ type: 'connection_ack' });
+  }
   for (const raw of ws.sent) {
     const f = JSON.parse(raw);
     if (f.type === 'subscribe') ws.message({ type: 'subscribe_success', id: f.id });

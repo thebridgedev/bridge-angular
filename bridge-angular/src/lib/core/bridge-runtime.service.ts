@@ -36,6 +36,7 @@
  *
  * `start()` is idempotent — repeated calls are a no-op.
  */
+import { PRODUCTION_API_BASE_URL } from '../config/api-address';
 import {
   Injectable,
   Injector,
@@ -78,7 +79,7 @@ import {
   trackAuthorizationChange,
 } from './pending-authorization-change';
 
-const DEFAULT_API_BASE_URL = 'https://api.thebridge.dev';
+const DEFAULT_API_BASE_URL = PRODUCTION_API_BASE_URL;
 
 /** `GET /usage/quota/:metric`; `policy` is optional because an older bridge-api omits it. */
 type QuotaCatchUpBody =

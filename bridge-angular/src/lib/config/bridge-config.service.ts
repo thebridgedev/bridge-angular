@@ -1,3 +1,4 @@
+import { PRODUCTION_API_BASE_URL } from './api-address';
 import { Injectable, computed, isDevMode, signal } from '@angular/core';
 import type { RouteGuardConfig } from '../guards/route-guard';
 import { logger, setLoggerConfigGetter } from '../shared/logger';
@@ -11,8 +12,8 @@ interface ConfigState {
 }
 
 const DEFAULT_CONFIG: Partial<BridgeConfig> = {
-  authBaseUrl: 'https://api.thebridge.dev/auth',
-  cloudViewsUrl: 'https://api.thebridge.dev/cloud-views',
+  authBaseUrl: `${PRODUCTION_API_BASE_URL}/auth`,
+  cloudViewsUrl: `${PRODUCTION_API_BASE_URL}/cloud-views`,
   defaultRedirectRoute: '/',
   debug: false,
   // NOTE: `loginRoute` is intentionally NOT defaulted. Mirroring bridge-svelte,

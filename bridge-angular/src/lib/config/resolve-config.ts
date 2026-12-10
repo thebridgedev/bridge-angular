@@ -10,10 +10,11 @@
  * *explicit option > default*, which is the other plugins' chain with the
  * environment step empty.
  */
+import { PRODUCTION_API_BASE_URL } from './api-address';
 import type { BridgeConfig } from '../types/config';
 
 /** Where Bridge's production API lives — the default when no address is set. */
-export const PRODUCTION_API_BASE_URL = 'https://api.thebridge.dev';
+export { PRODUCTION_API_BASE_URL };
 
 /** Where Bridge's production hosted pages live. */
 export const PRODUCTION_HOSTED_URL = 'https://auth.thebridge.dev';

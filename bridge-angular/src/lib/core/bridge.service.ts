@@ -13,6 +13,7 @@
  * service after the runtime starts) wires `createBridgeFlags` against the
  * shared RealtimeClient and registers the dev attribute provider LAST.
  */
+import { PRODUCTION_API_BASE_URL } from '../config/api-address';
 import { Injectable, inject, type Signal } from '@angular/core';
 import type { BridgeAuth } from '@nebulr-group/bridge-auth-core';
 import { AuthService } from '../shared/services/auth.service';
@@ -51,7 +52,7 @@ import { evaluateFlag } from '../flags/registry';
 import { flagSignal, flagVersions } from '../flags/flag-reactivity';
 import type { ConnectionState, RealtimeStatus } from '@nebulr-group/bridge-auth-core';
 
-const DEFAULT_API_BASE_URL = 'https://api.thebridge.dev';
+const DEFAULT_API_BASE_URL = PRODUCTION_API_BASE_URL;
 
 /** Scoped app slice — branding + lazy plan catalog. */
 export interface BridgeAppSurface {

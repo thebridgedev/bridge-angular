@@ -21,6 +21,7 @@
  * Before this, Angular read each of these once, when a screen mounted: a plan
  * created, changed or removed in Bridge did not show until a reload.
  */
+import { PRODUCTION_API_BASE_URL } from '../config/api-address';
 import {
   fetchBillingState,
   useBridge,
@@ -34,7 +35,7 @@ import { logger } from '../shared/logger';
 /** A read older than this is re-read when the tab regains focus. */
 export const BILLING_STALE_AFTER_MS = 30_000;
 
-const DEFAULT_API_BASE_URL = 'https://api.thebridge.dev';
+const DEFAULT_API_BASE_URL = PRODUCTION_API_BASE_URL;
 
 /**
  * What the refresh rule needs from the app: the BridgeAuth instance, and the

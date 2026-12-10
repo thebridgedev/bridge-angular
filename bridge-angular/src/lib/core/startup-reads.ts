@@ -19,6 +19,7 @@
  * plan, a renewal) and on every live billing event, by the billing refresh
  * rule (`billing/billing-refresh.ts`).
  */
+import { PRODUCTION_API_BASE_URL } from '../config/api-address';
 import { useBridge } from '@nebulr-group/bridge-auth-core';
 import {
   refreshBillingState,
@@ -27,7 +28,7 @@ import {
 } from '../billing/billing-refresh';
 import { logger } from '../shared/logger';
 
-const DEFAULT_API_BASE_URL = 'https://api.thebridge.dev';
+const DEFAULT_API_BASE_URL = PRODUCTION_API_BASE_URL;
 
 /** Longest the first render waits for one startup read before showing anyway. */
 export const FIRST_RENDER_WAIT_MS = 1500;

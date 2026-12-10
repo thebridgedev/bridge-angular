@@ -63,7 +63,7 @@ class FakeWebSocket implements WebSocketLike {
 
 const API = 'http://api.test.local';
 const realtimeFetch = (async (url: string) => {
-  const ok = new URL(url).pathname === '/realtime/config';
+  const ok = new URL(url).pathname.replace(/^\/legacy(?=\/)/, '') === '/realtime/config';
   const body = ok ? { kind: 'appsync', endpoint: 'svc.appsync-realtime-api.eu-west-1.amazonaws.com' } : {};
   return { ok, status: ok ? 200 : 404, json: async () => body };
 }) as unknown as typeof fetch;
@@ -77,7 +77,7 @@ let quotaServer: Record<string, unknown>;
 /** When set, a request waits for this before answering — to race it. */
 let hold: ((path: string) => Promise<void>) | null;
 const catchUpFetch = (async (url: string, init?: RequestInit) => {
-  const path = new URL(url).pathname;
+  const path = new URL(url).pathname.replace(/^\/legacy(?=\/)/, '');
   catchUpCalls.push(path);
   const headers = (init?.headers ?? {}) as Record<string, string>;
   catchUpHeaders[path] = headers;

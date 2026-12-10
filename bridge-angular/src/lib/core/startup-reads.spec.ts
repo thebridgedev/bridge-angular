@@ -68,12 +68,14 @@ function installApi(): void {
   };
   vi.stubGlobal('fetch', vi.fn(async (input: string, init?: RequestInit) => {
     const url = new URL(String(input));
-    api.calls.push(url.pathname);
+    // Today's paths, under /legacy (TBP-1279).
+    const path = url.pathname.replace(/^\/legacy(?=\/)/, '');
+    api.calls.push(path);
     const auth = (init?.headers as Record<string, string> | undefined)?.['Authorization'];
     if (auth) api.authHeaders.push(auth);
-    if (url.pathname.startsWith('/admin/flags-internal/flags-cache/')) return json([PRO_TILE]);
-    if (url.pathname === '/entitlements') return api.entitlements();
-    if (url.pathname === '/billing/state') return json({ plan: { slug: 'pro', name: 'Pro' }, status: 'active' });
+    if (path.startsWith('/admin/flags-internal/flags-cache/')) return json([PRO_TILE]);
+    if (path === '/entitlements') return api.entitlements();
+    if (path === '/billing/state') return json({ plan: { slug: 'pro', name: 'Pro' }, status: 'active' });
     return json({}, 404);
   }));
 }

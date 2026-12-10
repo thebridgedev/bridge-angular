@@ -10,7 +10,7 @@
  * *explicit option > default*, which is the other plugins' chain with the
  * environment step empty.
  */
-import { PRODUCTION_API_BASE_URL } from './api-address';
+import { legacyApiBase, PRODUCTION_API_BASE_URL } from './api-address';
 import type { BridgeConfig } from '../types/config';
 
 /** Where Bridge's production API lives — the default when no address is set. */
@@ -80,7 +80,8 @@ export function resolveBridgeConfig(options: Partial<BridgeConfig> | string = {}
   const hostedUrl = present(input.hostedUrl) ?? (apiBaseUrl ? hostedUrlFor(apiBaseUrl) : undefined);
 
   const resolved: BridgeConfig = { ...input, appId };
-  if (apiBaseUrl) resolved.apiBaseUrl = apiBaseUrl;
+  // The old API, under /legacy (TBP-1279), also when the app names the API's root.
+  if (apiBaseUrl) resolved.apiBaseUrl = legacyApiBase(apiBaseUrl);
   else delete resolved.apiBaseUrl;
   if (hostedUrl) resolved.hostedUrl = hostedUrl;
   else delete resolved.hostedUrl;

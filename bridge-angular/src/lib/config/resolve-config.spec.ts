@@ -90,7 +90,7 @@ describe('the bootstrap hands the resolved addresses to auth-core', () => {
     expect(initBridge).toHaveBeenCalledWith(
       expect.objectContaining({
         appId: 'app-1',
-        apiBaseUrl: 'https://api-stage.thebridge.dev',
+        apiBaseUrl: 'https://api-stage.thebridge.dev/legacy',
         hostedUrl: 'https://auth-stage.thebridge.dev',
       }),
     );

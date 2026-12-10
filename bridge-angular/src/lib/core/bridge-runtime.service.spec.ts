@@ -50,7 +50,7 @@ const API = 'http://api.test.local';
 const APPSYNC_HOST = 'svc.appsync-realtime-api.eu-west-1.amazonaws.com';
 
 const fetchFn = (async (url: string) => {
-  const path = new URL(url).pathname;
+  const path = new URL(url).pathname.replace(/^\/legacy(?=\/)/, '');
   const ok = path === '/realtime/config';
   const body = ok ? { kind: 'appsync', endpoint: APPSYNC_HOST } : {};
   return { ok, status: ok ? 200 : 404, json: async () => body };

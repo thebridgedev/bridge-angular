@@ -48,7 +48,7 @@
     "ng-packagr": "^19.0.0",
     "typescript": "~5.6.0",
     "zone.js": "~0.15.0",
-    "@nebulr-group/bridge-auth-core": "0.8.1-legacy-alpha.0"
+    "@nebulr-group/bridge-auth-core": "0.8.1-legacy-alpha.1"
   },
   "keywords": [
     "angular",

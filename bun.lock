@@ -16,8 +16,9 @@
     },
     "bridge-angular": {
       "name": "@nebulr-group/bridge-angular",
-      "version": "0.7.3",
+      "version": "0.9.2-legacy-alpha.1",
       "dependencies": {
+        "@simplewebauthn/browser": "^13.0.0",
         "tslib": "^2.3.0",
       },
       "devDependencies": {
@@ -28,7 +29,7 @@
         "@angular/forms": "^19.0.0",
         "@angular/platform-browser": "^19.0.0",
         "@angular/router": "^19.0.0",
-        "@nebulr-group/bridge-auth-core": "0.7.1",
+        "@nebulr-group/bridge-auth-core": "0.8.1-legacy-alpha.1",
         "ng-packagr": "^19.0.0",
         "typescript": "~5.6.0",
         "zone.js": "~0.15.0",
@@ -39,7 +40,7 @@
         "@angular/forms": "^19.0.0",
         "@angular/platform-browser": "^19.0.0",
         "@angular/router": "^19.0.0",
-        "@nebulr-group/bridge-auth-core": ">=0.7.1 <1.0.0",
+        "@nebulr-group/bridge-auth-core": ">=0.8.1-legacy-alpha.1 <1.0.0",
       },
     },
     "demo": {
@@ -518,7 +519,7 @@
 
     "@nebulr-group/bridge-angular": ["@nebulr-group/bridge-angular@workspace:bridge-angular"],
 
-    "@nebulr-group/bridge-auth-core": ["@nebulr-group/bridge-auth-core@0.7.1", "", { "dependencies": { "jose": "^6.2.3" } }, "sha512-WWanmAvEOJGpGWFvZ3WiCRvijVRnJpj+IjfNHJOVp9lhB6iuUELBgCtrf1gY2idewRxX036tuhpSpkMFa24XPA=="],
+    "@nebulr-group/bridge-auth-core": ["@nebulr-group/bridge-auth-core@0.8.1-legacy-alpha.1", "", { "dependencies": { "jose": "^6.2.3" } }, "sha512-Du48xfbchT6azXJz26Gzld7GeQ8YPbdjHWA+AuZH9YuzDLjuT0CGQbM3pKNFU5s+CFZraxPxwG3MBuPAs3tljw=="],
 
     "@ngtools/webpack": ["@ngtools/webpack@19.2.20", "", { "peerDependencies": { "@angular/compiler-cli": "^19.0.0 || ^19.2.0-next.0", "typescript": ">=5.5 <5.9", "webpack": "^5.54.0" } }, "sha512-nuCjcxLmFrn0s53G67V5R19mUpYjewZBLz6Wrg7BtJkjq08xfO0QgaJg3e6wzEmj1AclH7eMKRnuQhm5otyutg=="],
 
@@ -693,6 +694,8 @@
     "@sigstore/tuf": ["@sigstore/tuf@3.1.1", "", { "dependencies": { "@sigstore/protobuf-specs": "^0.4.1", "tuf-js": "^3.0.1" } }, "sha512-eFFvlcBIoGwVkkwmTi/vEQFSva3xs5Ot3WmBcjgjVdiaoelBLQaQ/ZBfhlG0MnG0cmTYScPpk7eDdGDWUcFUmg=="],
 
     "@sigstore/verify": ["@sigstore/verify@2.1.1", "", { "dependencies": { "@sigstore/bundle": "^3.1.0", "@sigstore/core": "^2.0.0", "@sigstore/protobuf-specs": "^0.4.1" } }, "sha512-hVJD77oT67aowHxwT4+M6PGOp+E2LtLdTK3+FC0lBO9T7sYwItDMXZ7Z07IDCvR1M717a4axbIWckrW67KMP/w=="],
+
+    "@simplewebauthn/browser": ["@simplewebauthn/browser@13.3.0", "", {}, "sha512-BE/UWv6FOToAdVk0EokzkqQQDOWtNydYlY6+OrmiZ5SCNmb41VehttboTetUM3T/fr6EAFYVXjz4My2wg230rQ=="],
 
     "@sindresorhus/merge-streams": ["@sindresorhus/merge-streams@2.3.0", "", {}, "sha512-LtoMMhxAlorcGhmFYI+LhPgbPZCkgP6ra1YL604EeF6U98pLlQ3iWIGMdWSC+vWmPBWBNgmDBAhnAobLROJmwg=="],
 

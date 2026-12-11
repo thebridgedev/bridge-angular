@@ -14,7 +14,7 @@
 					"options": {
 						"browser": "src/main.ts",
 						"tsConfig": "tsconfig.json",
-						"styles": ["@nebulr-group/bridge-angular/styles.css", "src/styles.css"]
+						"styles": ["src/styles.css"]
 					},
 					"configurations": {
 						"production": {

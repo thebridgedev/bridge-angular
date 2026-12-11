@@ -20,6 +20,11 @@ test.describe('@TBP-741 the Angular app from the packed package', () => {
 		await expect(page.locator('input[type="email"]')).toBeVisible();
 		await expect(page.locator('input[type="password"]')).toBeVisible();
 		await expect(page.locator('form button[type="submit"]').first()).toBeVisible();
+		// provideBridge added Bridge's stylesheet, and its rules apply (the primary button is not the browser's default).
+		await expect(page.locator('style[data-bridge-styles]')).toHaveCount(1);
+		const background = await page.locator('form button[type="submit"]').first().evaluate((el) => getComputedStyle(el).backgroundColor);
+		expect(background).not.toBe('rgb(239, 239, 239)');
+		expect(background).not.toBe('rgba(0, 0, 0, 0)');
 		expect(errors).toEqual([]);
 	});
 

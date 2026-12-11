@@ -1,0 +1,26 @@
+{
+	"name": "bridge-angular-demo",
+	"private": true,
+	"version": "0.0.0",
+	"type": "module",
+	"scripts": {
+		"start": "ng serve",
+		"build": "ng build"
+	},
+	"dependencies": {
+		"@angular/common": "~21.2.0",
+		"@angular/compiler": "~21.2.0",
+		"@angular/core": "~21.2.0",
+		"@angular/platform-browser": "~21.2.0",
+		"@angular/router": "~21.2.0",
+		"@nebulr-group/bridge-angular": "file:../bridge-angular/dist",
+		"rxjs": "~7.8.0",
+		"tslib": "^2.3.0"
+	},
+	"devDependencies": {
+		"@angular/build": "~21.2.0",
+		"@angular/cli": "~21.2.0",
+		"@angular/compiler-cli": "~21.2.0",
+		"typescript": "~5.9.0"
+	}
+}

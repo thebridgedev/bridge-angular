@@ -3456,6 +3456,134 @@
 }
 
 /*
+ * The styles bridge-svelte keeps inside its components (`<style>` in each .svelte file), here with the rest: the same
+ * rules, in the same layer. One block per component.
+ */
+
+/* PasswordChecklist.svelte */
+@layer bridge {
+  .bridge-password-rules {
+    margin: 0.25rem 0 0.75rem;
+    font-size: 0.8125rem;
+    color: var(--bridge-muted, #555);
+  }
+  .bridge-password-rules-heading {
+    margin: 0 0 0.25rem;
+  }
+  .bridge-password-rules ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  .bridge-password-rules li[data-met='true'] {
+    color: var(--bridge-success, #15803d);
+  }
+}
+
+/* PasswordHint.svelte */
+@layer bridge {
+  .bridge-password-hint {
+    margin: var(--bridge-field-error-spacing, 0.375rem) 0 0;
+    font-size: calc(0.8125 * var(--bridge-text-base, 1rem));
+    line-height: 1.4;
+    color: var(--bridge-muted, #555);
+  }
+  .bridge-password-hint[data-mode='refuse'] {
+    color: var(--bridge-alert-error-fg);
+  }
+}
+
+/* CodeInput.svelte */
+@layer bridge {
+  .bridge-code-boxes {
+    position: relative;
+    width: calc(var(--bridge-code-length) * 2.75rem + (var(--bridge-code-length) - 1) * 0.5rem);
+    max-width: 100%;
+    height: 3.25rem;
+  }
+  .bridge-code-boxes input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    font-size: 16px;
+    color: transparent;
+    caret-color: transparent;
+    background: transparent;
+    border: 0;
+    z-index: 1;
+  }
+  .bridge-code-slots {
+    display: grid;
+    grid-template-columns: repeat(var(--bridge-code-length), 1fr);
+    gap: 0.5rem;
+    height: 100%;
+  }
+  .bridge-code-slot {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid var(--bridge-border, #d1d5db);
+    border-radius: var(--bridge-border-radius, 6px);
+    background: var(--bridge-bg, #fff);
+    color: var(--bridge-foreground, #111827);
+    font-size: 1.375rem;
+    font-variant-numeric: tabular-nums;
+  }
+  .bridge-code-boxes input:focus-visible + .bridge-code-slots .bridge-code-slot[data-active='true'] {
+    border-color: var(--bridge-primary, #4f46e5);
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--bridge-primary, #4f46e5) 30%, transparent);
+  }
+  .bridge-code-boxes input[aria-invalid='true'] + .bridge-code-slots .bridge-code-slot {
+    border-color: var(--bridge-alert-error-border, #fca5a5);
+  }
+  .bridge-code-boxes input:disabled + .bridge-code-slots .bridge-code-slot {
+    opacity: 0.6;
+  }
+}
+
+/* RecoveryCodes.svelte */
+@layer bridge {
+  .bridge-recovery-list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.375rem 1rem;
+    list-style: none;
+    margin: 0.5rem 0 0.75rem;
+    padding: 0.75rem;
+    border: 1px solid var(--bridge-border, #d1d5db);
+    border-radius: var(--bridge-border-radius, 6px);
+    font-size: 0.9375rem;
+  }
+  .bridge-recovery-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-bottom: 0.75rem;
+  }
+  .bridge-recovery-actions .bridge-btn {
+    width: auto;
+    flex: 1 1 auto;
+  }
+  .bridge-check {
+    display: flex;
+    gap: 0.5rem;
+    align-items: center;
+    margin: 0.5rem 0 0.75rem;
+  }
+}
+
+/* QrCode.svelte */
+@layer bridge {
+  .bridge-qr {
+    display: block;
+    margin: 0.5rem 0 0.75rem;
+    border-radius: var(--bridge-border-radius, 6px);
+  }
+}
+
+/*
  * The Angular hosts (bridge-angular only). Each component is an element (`<bridge-sign-in-form>`). Where bridge-svelte's
  * component draws one plain box, the element is that box and carries its attributes (`<bridge-alert data-bridge-alert>`),
  * so the rules above that look at siblings and children apply as they are; it is a block here, as the box was. Every
@@ -3463,18 +3591,25 @@
  * above and any CSS of the app wins.
  */
 @layer bridge {
-  :where(bridge-alert, bridge-auth-form-wrapper) {
+  :where(bridge-alert, bridge-auth-form-wrapper, bridge-code-input, bridge-password-checklist, bridge-workspace-chooser) {
     display: block;
   }
   :where(bridge-spinner) {
     display: inline-block;
   }
-  :where(bridge-field-error):not([hidden]) {
+  :where(bridge-field-error, bridge-password-hint):not([hidden]) {
     display: block;
   }
   :where(
+    bridge-feature-flag,
+    bridge-no-referrer,
+    bridge-password-input,
+    bridge-password-strength,
+    bridge-phone-input,
+    bridge-qr-code,
+    bridge-recovery-codes,
     bridge-sign-out-button,
-    bridge-feature-flag
+    bridge-terms-notice
   ) {
     display: contents;
   }

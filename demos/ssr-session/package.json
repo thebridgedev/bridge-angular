@@ -1,0 +1,34 @@
+{
+	"name": "bridge-angular-ssr-session-demo",
+	"private": true,
+	"version": "0.0.0",
+	"type": "module",
+	"scripts": {
+		"config": "node scripts/write-environment.mjs",
+		"build": "npm run config && ng build",
+		"start": "node dist/ssr-session/server/server.mjs",
+		"dev": "npm run config && ng serve --port 3201"
+	},
+	"dependencies": {
+		"@angular/common": "~21.2.0",
+		"@angular/compiler": "~21.2.0",
+		"@angular/core": "~21.2.0",
+		"@angular/platform-browser": "~21.2.0",
+		"@angular/platform-server": "~21.2.0",
+		"@angular/router": "~21.2.0",
+		"@angular/ssr": "~21.2.0",
+		"@nebulr-group/bridge-angular": "file:../../nebulr-group-bridge-angular-1.0.0-alpha.1.tgz",
+		"@nebulr-group/bridge-auth-core": "1.0.0-alpha.37",
+		"express": "^5.1.0",
+		"rxjs": "~7.8.0",
+		"tslib": "^2.3.0"
+	},
+	"devDependencies": {
+		"@angular/build": "~21.2.0",
+		"@angular/cli": "~21.2.0",
+		"@angular/compiler-cli": "~21.2.0",
+		"@types/express": "^5.0.0",
+		"@types/node": "^24.0.0",
+		"typescript": "~5.9.0"
+	}
+}

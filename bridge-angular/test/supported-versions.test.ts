@@ -28,4 +28,15 @@ describe('supported versions (TBP-825)', () => {
 		const script = libFile('../scripts/consumer-app.sh');
 		for (const major of MAJORS) expect(script).toContain(`@angular/core@^${major}`);
 	});
+
+	it('a version tag publishes only after those checks, under the prerelease id, never latest', () => {
+		const pipeline = libFile('../.github/workflows/publish-pipeline.yml');
+		expect(pipeline).toContain('uses: ./.github/workflows/supported-versions.yml');
+		expect(pipeline).toContain('needs: [versions, unit]');
+		expect(pipeline).toContain('publish-directory: dist');
+		const publish = libFile('../.github/workflows/publish.yml');
+		expect(publish).toContain('npm publish --provenance --access public --tag "$DIST_TAG"');
+		expect(publish).toContain('""|latest|legacy-alpha)');
+		expect(publish).not.toMatch(/npm publish --provenance --access public\s*$/m);
+	});
 });

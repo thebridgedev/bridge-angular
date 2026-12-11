@@ -1,0 +1,43 @@
+name: Build and Publish
+run-name: Build and Publish – ${{ github.ref_name }}
+
+# A version tag (v1.0.0-alpha.1, made by the Release Dashboard) publishes @nebulr-group/bridge-angular from
+# bridge-angular/dist (ng-packagr's output) with npm's trusted publishing (no token; provenance), under the version's
+# prerelease id as the dist-tag (alpha). Branch pushes and pull requests build and check the package only.
+on:
+  push:
+    branches: ["**"]
+    tags:
+      - 'v[0-9]+.[0-9]+.[0-9]+*'
+  pull_request:
+    branches: [main, v1]
+
+permissions:
+  contents: write
+  id-token: write
+
+jobs:
+  # Before a publish: Angular 21 and 22, the app from the packed package built with the CLI's default budgets, started
+  # and smoke-tested on each (TBP-741, TBP-825), and the unit tests. Branch pushes skip it; pull requests run
+  # supported-versions.yml and pr-gate.yml on their own.
+  versions:
+    if: startsWith(github.ref, 'refs/tags/v')
+    uses: ./.github/workflows/supported-versions.yml
+
+  unit:
+    if: startsWith(github.ref, 'refs/tags/v')
+    uses: ./.github/workflows/pr-gate.yml
+
+  pipeline:
+    needs: [versions, unit]
+    # A tag publishes only when every check passed; a branch push (no publish) runs the build check as before.
+    if: ${{ !cancelled() && ((needs.versions.result == 'success' && needs.unit.result == 'success') || (needs.versions.result == 'skipped' && needs.unit.result == 'skipped' && !startsWith(github.ref, 'refs/tags/v'))) }}
+    uses: ./.github/workflows/publish.yml
+    with:
+      working-directory: bridge-angular
+      # The repo is an npm workspace: install from its root, with its lockfile.
+      install-command: 'npm ci --no-audit --no-fund --prefix ..'
+      build-command: 'npm run build'
+      publish-directory: dist
+      pack-check-command: node "$GITHUB_WORKSPACE/scripts/check-pack.mjs" .
+      setup-bun: false

@@ -1,7 +1,8 @@
-@nebulr-group/bridge-svelte
+@nebulr-group/bridge-angular
 Copyright (c) 2025 Nebulr AB. The package's code is under the MIT License (LICENSE).
 
-Third-party artwork in this package (src/lib/components/auth/logos/). Each file is its owner's
+Third-party artwork in this package (internal/provider-buttons/src/logos/ and internal/passkey-icon/src/logos/, shipped in
+the package as data addresses in their logos.ts files). Each file is its owner's
 artwork, used unchanged (resized only) under the owner's brand rules, to name that owner's
 sign-in option. None of it is under the MIT License. Where each file comes from:
 https://github.com/thebridgedev/bridge-svelte/blob/v1/provider-logos/SOURCES.md

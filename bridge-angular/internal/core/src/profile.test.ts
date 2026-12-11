@@ -4,7 +4,7 @@
  * page itself runs in the demo's Playwright suite (tests/profile).
  */
 import { afterEach, describe, expect, it } from 'vitest';
-import { readFileSync } from 'node:fs';
+import { libFile } from '../../../test/files';
 import { get } from './store.js';
 import { BridgeError, memoryStorage, type Me } from '@nebulr-group/bridge-auth-core';
 import { createFakeIssuer } from '@nebulr-group/bridge-auth-core/testing';
@@ -155,8 +155,8 @@ describe('the links', () => {
 		expect(pageForLink({ kind: 'email-change', token: 't' })).toBe('email-change');
 		expect(pageForLink({ kind: 'email-revert', token: 't' })).toBe('email-revert');
 		expect(parseAuthPage('email-revert')).toBe('email-revert');
-		const routes = readFileSync(new URL('../components/auth/BridgeAuthRoutes.svelte', import.meta.url), 'utf8');
-		expect(routes).toMatch(/p === 'email-change' \|\| p === 'email-revert'[\s\S]*<EmailChangeLanding kind=\{p\}/);
+		const routes = libFile('internal/auth-routes/src/auth-page.component.ts');
+		expect(routes).toMatch(/p === 'email-change' \|\| p === 'email-revert'[\s\S]*<bridge-email-change-landing \[kind\]="p"/);
 	});
 
 	it('the confirmation\'s words never say whether the new address has an account', () => {

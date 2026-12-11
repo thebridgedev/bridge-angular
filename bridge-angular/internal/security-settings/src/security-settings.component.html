@@ -65,7 +65,7 @@
 			<span class="bridge-security-meta">{{ t()('secondStep.keyLabel') }}</span>
 			<code class="bridge-totp-key" data-bridge-totp-key>{{ $any(now).secret }}</code>
 			<form novalidate (submit)="confirm($event)">
-				<bridge-code-input id="security-totp-code" name="code" [label]="t()('field.authenticatorCode')" [(value)]="code" [disabled]="busy()" [invalid]="codeProblem() !== null || codeFailure() !== null" [describedBy]="codeProblem() || codeFailure() ? 'security-totp-code-problem' : undefined" [error]="codeFailure()" [onComplete]="completed" />
+				<bridge-code-input [id]="'security-totp-code'" name="code" [label]="t()('field.authenticatorCode')" [(value)]="code" [disabled]="busy()" [invalid]="codeProblem() !== null || codeFailure() !== null" [describedBy]="codeProblem() || codeFailure() ? 'security-totp-code-problem' : undefined" [error]="codeFailure()" [onComplete]="completed" />
 				<bridge-field-error id="security-totp-code-problem" field="code" [message]="codeProblem() ?? codeFailure()" [attr.data-bridge-security-code-error]="codeFailure() ? '' : null" />
 				<button type="submit" class="bridge-btn bridge-btn-primary" [disabled]="busy()">@if (busy()) {<bridge-spinner [size]="16" />} {{ t()('security.confirm') }}</button>
 				<button type="button" class="bridge-btn bridge-btn-secondary" (click)="adding.set(null); codeFailure.set(null)" [disabled]="busy()">{{ t()('security.cancel') }}</button>
@@ -75,7 +75,7 @@
 		<div class="bridge-security-add" data-bridge-security-adding="phone">
 			<p class="bridge-step-desc">{{ $any(now).sent ? t()('secondStep.codeSent', { phone: $any(now).phone }) : t()('secondStep.notSent') }}</p>
 			<form novalidate (submit)="confirm($event)">
-				<bridge-code-input id="security-sms-code" name="code" [label]="t()('field.code')" [(value)]="code" [disabled]="busy()" [invalid]="codeProblem() !== null || codeFailure() !== null" [describedBy]="codeProblem() || codeFailure() ? 'security-sms-code-problem' : undefined" [error]="codeFailure()" [onComplete]="completed" />
+				<bridge-code-input [id]="'security-sms-code'" name="code" [label]="t()('field.code')" [(value)]="code" [disabled]="busy()" [invalid]="codeProblem() !== null || codeFailure() !== null" [describedBy]="codeProblem() || codeFailure() ? 'security-sms-code-problem' : undefined" [error]="codeFailure()" [onComplete]="completed" />
 				<bridge-field-error id="security-sms-code-problem" field="code" [message]="codeProblem() ?? codeFailure()" [attr.data-bridge-security-code-error]="codeFailure() ? '' : null" />
 				<button type="submit" class="bridge-btn bridge-btn-primary" [disabled]="busy()">@if (busy()) {<bridge-spinner [size]="16" />} {{ t()('security.confirm') }}</button>
 				<button type="button" class="bridge-btn bridge-btn-secondary" (click)="adding.set(null); codeFailure.set(null)" [disabled]="busy()">{{ t()('security.cancel') }}</button>
@@ -90,7 +90,7 @@
 				<form novalidate (submit)="sendPhone($event)" class="bridge-security-phone" data-bridge-security-add="sms">
 					<div class="bridge-form-group">
 						<label for="security-phone">{{ t()('field.phone') }}</label>
-						<bridge-phone-input id="security-phone" name="phone" [(value)]="phone" [(invalid)]="phoneInvalid" [disabled]="busy()" [problem]="phoneProblem()" [messages]="messages()" />
+						<bridge-phone-input [id]="'security-phone'" name="phone" [(value)]="phone" [(invalid)]="phoneInvalid" [disabled]="busy()" [problem]="phoneProblem()" [messages]="messages()" />
 					</div>
 					<button type="submit" class="bridge-btn bridge-btn-secondary" [disabled]="busy()">@if (phoneSending()) {<bridge-spinner [size]="16" />} {{ t()('security.addPhone') }}</button>
 				</form>

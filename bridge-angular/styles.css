@@ -3583,6 +3583,190 @@
   }
 }
 
+/* BridgeAuthRoutes.svelte */
+/* In the `bridge` layer with the stylesheet, so any CSS of the app wins. */
+@layer bridge {
+  .bridge-auth-page {
+    display: flex;
+    justify-content: center;
+    padding: var(--bridge-auth-page-padding, 3rem 1rem);
+  }
+  .bridge-auth-profile {
+    width: 100%;
+    max-width: var(--bridge-auth-profile-width, 40rem);
+  }
+  .bridge-auth-team {
+    width: 100%;
+    max-width: var(--bridge-billing-page-width, 60rem);
+  }
+}
+
+/* BridgeBillingRoutes.svelte */
+/* In the `bridge` layer with the stylesheet, so any CSS of the app wins. */
+@layer bridge {
+  .bridge-billing-page {
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+    max-width: var(--bridge-billing-page-width, 60rem);
+    margin: 0 auto;
+    padding: var(--bridge-billing-page-padding, 3rem 1rem);
+  }
+}
+
+/* SecuritySettings.svelte (scoped to its own markup, as Svelte scoped it) */
+@layer bridge {
+  [data-bridge-security] .bridge-security-ways {
+    list-style: none;
+    margin: 0.5rem 0 1rem;
+    padding: 0;
+  }
+  [data-bridge-security] .bridge-security-ways li,
+  [data-bridge-security] .bridge-security-row {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    justify-content: space-between;
+    padding: 0.5rem 0;
+    border-bottom: 1px solid var(--bridge-border, #d1d5db);
+  }
+  [data-bridge-security] .bridge-security-ways li > div {
+    flex: 1;
+  }
+  [data-bridge-security] .bridge-security-ways .bridge-btn,
+  [data-bridge-security] .bridge-security-row .bridge-btn {
+    width: auto;
+  }
+  [data-bridge-security] .bridge-security-meta {
+    font-size: 0.8125rem;
+    color: var(--bridge-muted, #6b7280);
+  }
+  [data-bridge-security] .bridge-security-badge {
+    font-size: 0.75rem;
+    padding: 0.125rem 0.5rem;
+    border-radius: 999px;
+    background: var(--bridge-alert-success-bg, #f0fdf4);
+    color: var(--bridge-alert-success-fg, #166534);
+  }
+  [data-bridge-security] .bridge-security-actions {
+    display: grid;
+    gap: 0.75rem;
+    margin-bottom: 1rem;
+  }
+  [data-bridge-security] .bridge-security-add {
+    margin-bottom: 1rem;
+  }
+  [data-bridge-security] .bridge-totp-key {
+    display: block;
+    margin-bottom: 0.75rem;
+    word-break: break-all;
+    user-select: all;
+  }
+}
+
+/* SecondStepForm.svelte */
+@layer bridge {
+  .bridge-ways {
+    display: grid;
+    gap: 0.5rem;
+    margin-bottom: 0.5rem;
+  }
+  .bridge-check {
+    display: flex;
+    gap: 0.5rem;
+    align-items: center;
+    margin: 0 0 0.75rem;
+  }
+  .bridge-key-label {
+    display: block;
+    font-size: 0.8125rem;
+    color: var(--bridge-muted, #6b7280);
+  }
+  .bridge-totp-key {
+    display: block;
+    font-size: 1rem;
+    letter-spacing: 0.05em;
+    word-break: break-all;
+    user-select: all;
+  }
+}
+
+/* DeviceSignIn.svelte */
+@layer bridge {
+  .bridge-device-sign-in {
+    display: contents;
+  }
+  .bridge-device-pair {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.75rem;
+    margin: 0.5rem 0 0.25rem;
+  }
+  .bridge-device-big-code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: calc(2.25 * var(--bridge-text-base, 1rem));
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    padding: 0.5rem 1rem;
+    border: 1px solid var(--bridge-border, #d1d5db);
+    border-radius: var(--bridge-border-radius, 6px);
+    background: var(--bridge-bg, #fff);
+    color: var(--bridge-foreground, #111827);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  .bridge-device-address {
+    font-weight: 600;
+    overflow-wrap: anywhere;
+  }
+  .bridge-device-until {
+    text-align: center;
+    color: var(--bridge-muted, #6b7280);
+    font-size: calc(0.875 * var(--bridge-text-base, 1rem));
+    margin: 0 0 1rem;
+  }
+  .bridge-device-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+  }
+  .bridge-device-actions .bridge-btn {
+    flex: 1 1 8rem;
+  }
+  .bridge-device-waiting {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    margin-top: 1rem;
+    color: var(--bridge-muted, #6b7280);
+  }
+  /* TV-like: wider, code and QR code side by side, everything bigger, readable from the sofa. */
+  .bridge-device-sign-in-large [data-bridge-auth-form] {
+    max-width: 56rem;
+    --bridge-text-base: 1.5rem;
+    font-size: 1.5rem;
+    text-align: center;
+  }
+  .bridge-device-sign-in-large .bridge-device-pair {
+    flex-direction: row;
+    justify-content: center;
+    gap: 3rem;
+    margin: 1.5rem 0 1rem;
+  }
+  .bridge-device-sign-in-large .bridge-device-big-code {
+    font-size: 4.5rem;
+    padding: 1rem 2rem;
+  }
+  .bridge-device-sign-in-large .bridge-device-actions {
+    justify-content: center;
+  }
+  .bridge-device-sign-in-large .bridge-device-actions .bridge-btn {
+    flex: 0 0 14rem;
+  }
+}
+
 /*
  * The Angular hosts (bridge-angular only). Each component is an element (`<bridge-sign-in-form>`). Where bridge-svelte's
  * component draws one plain box, the element is that box and carries its attributes (`<bridge-alert data-bridge-alert>`),
@@ -3591,8 +3775,16 @@
  * above and any CSS of the app wins.
  */
 @layer bridge {
-  :where(bridge-alert, bridge-auth-form-wrapper, bridge-code-input, bridge-password-checklist, bridge-workspace-chooser) {
+  :where(bridge-alert, bridge-auth-form-wrapper, bridge-code-input, bridge-password-checklist, bridge-workspace-chooser,
+    bridge-role-picker, bridge-invite-list, bridge-profile-form, bridge-workspace-form, bridge-activity-list, bridge-team-panel,
+    bridge-password-removal, bridge-change-password, bridge-passkey-manager, bridge-security-settings, bridge-email-settings,
+    bridge-leave-workspace, bridge-profile-security-settings, bridge-my-profile,
+    bridge-approvals, bridge-delete-account, bridge-quota-gate, bridge-current-plan, bridge-plan-picker,
+    bridge-bot-check, bridge-device-sign-in) {
     display: block;
+  }
+  :where(bridge-live-status-badge) {
+    display: inline;
   }
   :where(bridge-spinner) {
     display: inline-block;
@@ -3601,6 +3793,54 @@
     display: block;
   }
   :where(
+    bridge-auth-page,
+    bridge-billing-page,
+    bridge-bootstrap,
+    bridge-add-card-button,
+    bridge-addons,
+    bridge-billing-details,
+    bridge-billing-notice,
+    bridge-billing-portal-button,
+    bridge-checkout-notice,
+    bridge-check-your-email,
+    bridge-confirm-dialog,
+    bridge-email-code-screen,
+    bridge-forgot-password,
+    bridge-leaked-password-step,
+    bridge-link-confirm,
+    bridge-link-gone,
+    bridge-passkey-icon,
+    bridge-passkey-offer,
+    bridge-provider-buttons,
+    bridge-return-continue,
+    bridge-second-step-form,
+    bridge-set-password,
+    bridge-sign-in-form,
+    bridge-social-buttons,
+    bridge-current-usage,
+    bridge-entitled,
+    bridge-invoice-print,
+    bridge-invoices,
+    bridge-next-invoice,
+    bridge-quota-banner,
+    bridge-upgrade-dialog,
+    bridge-usage-row,
+    bridge-device-approval,
+    bridge-email-change-landing,
+    bridge-handoff-sign-in,
+    bridge-hosted-callback,
+    bridge-hosted-sign-in,
+    bridge-invite-landing,
+    bridge-magic-link-landing,
+    bridge-passkey-setup-landing,
+    bridge-sign-up-form,
+    bridge-verify-email,
+    bridge-connected-tools,
+    bridge-profile-menu,
+    bridge-recheck-dialog,
+    bridge-edit-member-dialog,
+    bridge-invite-dialog,
+    bridge-member-list,
     bridge-feature-flag,
     bridge-no-referrer,
     bridge-password-input,
@@ -3609,7 +3849,8 @@
     bridge-qr-code,
     bridge-recovery-codes,
     bridge-sign-out-button,
-    bridge-terms-notice
+    bridge-terms-notice,
+    bridge-workspace-deletion-notice
   ) {
     display: contents;
   }

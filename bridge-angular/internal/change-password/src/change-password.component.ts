@@ -25,12 +25,12 @@ import { FieldError } from '@nebulr-group/bridge-angular/internal/field-error';
 		<form novalidate (submit)="submit($event)">
 			<div class="bridge-form-group">
 				<label for="change-password-current">{{ t()('field.currentPassword') }}</label>
-				<bridge-password-input id="change-password-current" name="current" autocomplete="current-password" required [(value)]="current" [disabled]="loading()" [aria-invalid]="currentProblem() ? 'true' : undefined" [aria-describedby]="currentProblem() ? 'change-password-current-problem' : undefined" [showLabel]="t()('action.showPassword')" [hideLabel]="t()('action.hidePassword')" />
+				<bridge-password-input [id]="'change-password-current'" name="current" autocomplete="current-password" required [(value)]="current" [disabled]="loading()" [aria-invalid]="currentProblem() ? 'true' : undefined" [aria-describedby]="currentProblem() ? 'change-password-current-problem' : undefined" [showLabel]="t()('action.showPassword')" [hideLabel]="t()('action.hidePassword')" />
 				<bridge-field-error id="change-password-current-problem" field="current" [message]="currentProblem()" [attr.data-bridge-password-change-error]="currentProblem() ? '' : null" />
 			</div>
 			<div class="bridge-form-group">
 				<label for="change-password-new">{{ t()('field.newPassword') }}</label>
-				<bridge-password-input id="change-password-new" name="password" autocomplete="new-password" required [(value)]="password" [disabled]="loading()" aria-describedby="change-password-rules" [aria-invalid]="passwordProblem() ? 'true' : undefined" [showLabel]="t()('action.showPassword')" [hideLabel]="t()('action.hidePassword')" />
+				<bridge-password-input [id]="'change-password-new'" name="password" autocomplete="new-password" required [(value)]="password" [disabled]="loading()" aria-describedby="change-password-rules" [aria-invalid]="passwordProblem() ? 'true' : undefined" [showLabel]="t()('action.showPassword')" [hideLabel]="t()('action.hidePassword')" />
 				<bridge-password-hint id="change-password-rules" [rules]="rules()" [password]="password()" [email]="email()" [problem]="passwordProblem()" [t]="t()" [attr.data-bridge-password-change-error]="passwordProblem() ? '' : null" />
 			</div>
 			<button type="submit" class="bridge-btn bridge-btn-primary" [disabled]="loading()">

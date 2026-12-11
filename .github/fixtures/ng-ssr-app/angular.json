@@ -1,0 +1,38 @@
+{
+	"$schema": "./node_modules/@angular/cli/lib/config/schema.json",
+	"version": 1,
+	"newProjectRoot": "projects",
+	"cli": { "analytics": false },
+	"projects": {
+		"ng-ssr-app": {
+			"projectType": "application",
+			"root": "",
+			"sourceRoot": "src",
+			"architect": {
+				"build": {
+					"builder": "@angular/build:application",
+					"options": {
+						"outputPath": "dist/ng-ssr-app",
+						"browser": "src/main.ts",
+						"server": "src/main.server.ts",
+						"outputMode": "server",
+						"ssr": { "entry": "src/server.ts" },
+						"security": { "allowedHosts": ["127.0.0.1", "localhost"] },
+						"tsConfig": "tsconfig.json",
+						"styles": ["src/styles.css"]
+					},
+					"configurations": {
+						"production": {
+							"budgets": [
+								{ "type": "initial", "maximumWarning": "500kB", "maximumError": "1MB" },
+								{ "type": "anyComponentStyle", "maximumWarning": "4kB", "maximumError": "8kB" }
+							],
+							"outputHashing": "all"
+						}
+					},
+					"defaultConfiguration": "production"
+				}
+			}
+		}
+	}
+}

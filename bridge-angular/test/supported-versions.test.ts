@@ -1,0 +1,31 @@
+import { describe, expect, it } from 'vitest';
+import { libFile } from './files';
+
+/**
+ * TBP-825: the README's "Supported versions" line says what the peer ranges say, and the CI builds the app from the packed
+ * package on exactly those majors: the current Angular major and the one before.
+ */
+const pkg = JSON.parse(libFile('package.json')) as { peerDependencies: Record<string, string> };
+const readme = libFile('README.md');
+const MAJORS = ['21', '22'];
+
+describe('supported versions (TBP-825)', () => {
+	it('every Angular peer is the same range: the supported majors', () => {
+		const angular = Object.entries(pkg.peerDependencies).filter(([name]) => name.startsWith('@angular/'));
+		expect(angular.map(([name]) => name).sort()).toEqual(['@angular/common', '@angular/core', '@angular/platform-browser', '@angular/router']);
+		for (const [, range] of angular) expect(range).toBe(MAJORS.map((major) => `^${major}.0.0`).join(' || '));
+	});
+
+	it('the README says the same majors and ranges', () => {
+		const line = /\*\*Supported versions:\*\* ([^\n]+)/.exec(readme)?.[1] ?? '';
+		expect(line).toContain(`Angular ${MAJORS.join(' and ')}`);
+		expect(line).toContain(MAJORS.map((major) => `^${major}.0.0`).join(' || '));
+	});
+
+	it('the CI builds and smoke-tests the app from the packed package on each of them', () => {
+		const workflow = libFile('../.github/workflows/supported-versions.yml');
+		expect(workflow).toContain(`angular: [${MAJORS.map((major) => `'${major}'`).join(', ')}]`);
+		const script = libFile('../scripts/consumer-app.sh');
+		for (const major of MAJORS) expect(script).toContain(`@angular/core@^${major}`);
+	});
+});

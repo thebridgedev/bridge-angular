@@ -1,0 +1,35 @@
+# TBP-741: a small Angular app (.github/fixtures/ng-app) gets the packed package, builds, starts with a fake Bridge and is
+# smoke-tested in Chromium. Called by supported-versions.yml for each supported Angular major.
+name: App from the packed package
+
+on:
+  workflow_call:
+    inputs:
+      framework-version:
+        description: "The Angular major to build the app on (21 or 22)"
+        required: true
+        type: string
+      node-version:
+        required: false
+        default: '24'
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  app:
+    name: App on Angular ${{ inputs.framework-version }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ inputs.node-version }}
+      - name: Install and the browser
+        run: |
+          npm ci --no-audit --no-fund
+          npx playwright install --with-deps chromium
+      - name: Pack, install, build, start and smoke-test
+        run: bash scripts/consumer-app.sh "${{ inputs.framework-version }}"

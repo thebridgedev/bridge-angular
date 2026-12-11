@@ -1,0 +1,27 @@
+# Every pull request: no conflict markers, the package builds (Angular 21, partial compilation), and the unit tests pass.
+name: PR gate
+
+on:
+  pull_request:
+    branches: [main, v1]
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Build and unit tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: bash scripts/check-conflict-markers.sh
+      - run: npm ci --no-audit --no-fund
+      - run: npm run build
+        working-directory: bridge-angular
+      - run: npm run test:unit
+        working-directory: bridge-angular

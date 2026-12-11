@@ -22,7 +22,7 @@ describe('checkIssuer', () => {
 		expect(() => checkIssuer('http://bridge.example.com/x')).toThrow(/https/);
 		expect(() => checkIssuer('https://user:pw@bridge.example.com/x')).toThrow(/plain address/);
 		expect(() => checkIssuer('https://bridge.example.com/x?y=1')).toThrow(/plain address/);
-		expect(() => checkIssuer(undefined)).toThrow(/PUBLIC_BRIDGE_ISSUER/);
+		expect(() => checkIssuer(undefined)).toThrow(/No issuer. Pass `issuer` to provideBridge/);
 	});
 
 	it('falls back to the environment issuer', () => {

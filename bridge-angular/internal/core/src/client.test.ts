@@ -11,7 +11,7 @@ import { resolveConfig, type BridgeConfig } from './config.js';
 import { flag } from './flags.js';
 import { handoffSignIn, readHandoff } from './handoff.js';
 import { session, signedIn, workspace, workspaces } from './stores.js';
-import { bridgeBootstrap } from '../bootstrap.js';
+import { decideNavigation } from './provide.js';
 import { bridgeFetch } from './fetch.js';
 import { closeUpgrade, upgradeRequest } from './upgrade.js';
 import { VERSION } from './version.js';
@@ -129,38 +129,35 @@ describe('hand-off', () => {
 	});
 });
 
-describe('bridgeBootstrap', () => {
-	const event = (path: string, routeId: string | null = '/[...rest]', params: Record<string, string> = {}) => ({
-		url: new URL(`http://localhost${path}`),
-		params,
-		route: { id: routeId },
-		depends: () => undefined,
-	});
+/**
+ * bridge-svelte's root layout load, here the guard provideBridge() runs on every navigation: what one navigation comes
+ * to, written as the load's answer (`allow`, `307 <to>`, `403`). An unknown auth page is the routes' answer (not found),
+ * tested with BridgeAuthRoutes.
+ */
+function bridgeBootstrap(config: BridgeConfig) {
+	return { config: resolveConfig(config, undefined) };
+}
 
-	async function outcome(load: ReturnType<typeof bridgeBootstrap>, path: string, routeId?: string | null, params?: Record<string, string>) {
-		try {
-			await load(event(path, routeId, params));
-			return 'allow';
-		} catch (thrown) {
-			const t = thrown as { status?: number; location?: string };
-			return t.location !== undefined ? `${t.status} ${t.location}` : `${t.status}`;
-		}
-	}
+async function outcome(load: ReturnType<typeof bridgeBootstrap>, path: string): Promise<string> {
+	const hash = (globalThis as { window?: { location: { hash: string } } }).window?.location.hash ?? '';
+	const result = await decideNavigation(getBridge(), load.config, new URL(`http://localhost${path}`), hash);
+	return result.type === 'allow' ? 'allow' : result.type === 'go' ? `307 ${result.to}` : '403';
+}
 
-	it('guards navigations and answers unknown auth pages with a 404', async () => {
+describe('bridgeBootstrap (provideBridge\'s guard)', () => {
+	it('guards navigations', async () => {
 		(globalThis as { window?: unknown }).window = { location: { hash: '' } };
 		try {
 			const { client, config } = setup({ rules: [{ match: '/', public: true }, { match: '/reports', featureFlag: 'reports' }] });
 			const load = bridgeBootstrap(config);
 			expect(await outcome(load, '/')).toBe('allow');
 			expect(await outcome(load, '/settings')).toBe('307 /auth/sign-in?redirectUri=%2Fsettings');
-			expect(await outcome(load, '/auth/nope', '/auth/[...bridge]', { bridge: 'nope' })).toBe('404');
-			expect(await outcome(load, '/auth/sign-in', '/auth/[...bridge]', { bridge: 'sign-in' })).toBe('allow');
+			expect(await outcome(load, '/auth/sign-in')).toBe('allow');
 			await client.signIn.start({ email: 'alice@acme.test', password: PASSWORD });
 			await client.flags.load();
 			expect(await outcome(load, '/settings')).toBe('allow');
 			expect(await outcome(load, '/reports')).toBe('307 /');
-			expect(await outcome(load, '/auth/sign-in?redirectUri=%2Fsettings', '/auth/[...bridge]', { bridge: 'sign-in' })).toBe('307 /settings');
+			expect(await outcome(load, '/auth/sign-in?redirectUri=%2Fsettings')).toBe('307 /settings');
 		} finally {
 			delete (globalThis as { window?: unknown }).window;
 		}
@@ -171,9 +168,9 @@ describe('bridgeBootstrap', () => {
 		(globalThis as { window?: unknown }).window = { location: { hash } };
 		try {
 			const { config } = setup();
-			expect(await outcome(bridgeBootstrap(config), '/auth', '/auth/[...bridge]', { bridge: '' })).toBe(`307 /auth/set-password${hash}`);
+			expect(await outcome(bridgeBootstrap(config), '/auth')).toBe(`307 /auth/set-password${hash}`);
 			(globalThis as { window?: { location: { hash: string } } }).window = { location: { hash: '' } };
-			expect(await outcome(bridgeBootstrap(config), '/auth', '/auth/[...bridge]', { bridge: '' })).toBe('307 /auth/sign-in');
+			expect(await outcome(bridgeBootstrap(config), '/auth')).toBe('307 /auth/sign-in');
 		} finally {
 			delete (globalThis as { window?: unknown }).window;
 		}
@@ -182,16 +179,6 @@ describe('bridgeBootstrap', () => {
 
 describe('a sign-in request in the address', () => {
 	const REQUEST = 'r'.repeat(43);
-	const event = (path: string) => ({ url: new URL(`http://localhost${path}`), params: { bridge: 'sign-in' }, route: { id: '/auth/[...bridge]' }, depends: () => undefined });
-	async function outcome(load: ReturnType<typeof bridgeBootstrap>, path: string) {
-		try {
-			await load(event(path));
-			return 'allow';
-		} catch (thrown) {
-			const t = thrown as { status?: number; location?: string };
-			return `${t.status} ${t.location}`;
-		}
-	}
 
 	it('is taken once, and the same page is loaded without it, so the address never keeps it', async () => {
 		(globalThis as { window?: unknown }).window = { location: { hash: '' } };
@@ -282,16 +269,16 @@ describe('bridgeFetch and the upgrade dialog', () => {
 });
 
 describe('the packages the page runs (TBP-868, TBP-1257)', () => {
-	// Bridge no longer takes a packages report: auth-core names bridge-svelte in Bridge-Client on every request with the
+	// Bridge no longer takes a packages report: auth-core names bridge-angular in Bridge-Client on every request with the
 	// person's token (auth-core 1.0.0-alpha.34).
-	it("names bridge-svelte, then auth-core, in Bridge-Client on every request with the person's token, and sends no report", async () => {
+	it("names bridge-angular, then auth-core, in Bridge-Client on every request with the person's token, and sends no report", async () => {
 		const { fake, client } = setup();
 		await client.ready;
 		await client.signIn.start({ email: 'alice@acme.test', password: PASSWORD });
 		await new Promise((resolve) => setTimeout(resolve, 0));
 		const withToken = fake.requests.filter((each) => each.headers['authorization'] !== undefined);
 		expect(withToken.length).toBeGreaterThan(0);
-		for (const each of withToken) expect(each.headers['bridge-client']).toMatch(new RegExp(`^bridge-svelte/${VERSION.replace(/\./g, '\\.')} auth-core/\\S+$`));
+		for (const each of withToken) expect(each.headers['bridge-client']).toMatch(new RegExp(`^bridge-angular/${VERSION.replace(/\./g, '\\.')} auth-core/\\S+$`));
 		expect(fake.requests.some((each) => each.path.endsWith('/packages-seen'))).toBe(false);
 	});
 });

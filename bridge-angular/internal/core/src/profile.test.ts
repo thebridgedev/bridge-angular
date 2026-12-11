@@ -11,7 +11,7 @@ import { createFakeIssuer } from '@nebulr-group/bridge-auth-core/testing';
 import { getBridge, resetClient, startClient } from './client.js';
 import { resolveConfig } from './config.js';
 import { errorMessage, setAppCopy, setUserLocale, translator } from './i18n.js';
-import { PLUGIN_LOCALES } from './messages.js';
+import { PLUGIN_LOCALES } from './messages.testing';
 import { cancelEmailChange, detailsChange, formOf, loadLogin, newEmailProblem, PROFILE_LANGUAGES, providerName, saveDetails, startEmailChange } from './profile.js';
 import { cancelRecheck, recheckRequest, type RecheckRequest } from './recheck.js';
 import { AUTH_PAGES, pageForLink, parseAuthPage } from './routes.js';

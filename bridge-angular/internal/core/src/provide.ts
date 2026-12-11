@@ -99,6 +99,47 @@ async function guard(client: Bridge, config: ResolvedConfig, url: URL): Promise<
 /** The client and settings provideBridge() made, for the guard. */
 let started: { readonly client: Bridge; readonly config: ResolvedConfig } | null = null;
 
+/** What a navigation comes to: shown, sent on to another address, or refused. */
+export type NavigationOutcome = { readonly type: 'allow' } | { readonly type: 'go'; readonly to: string } | { readonly type: 'forbidden' };
+
+/**
+ * Decides one navigation, as bridge-svelte's root layout load does: a sign-in request in the address, an email link,
+ * the auth base itself, then the rules. `hash` is the page's fragment, where an email link carries its token.
+ */
+export async function decideNavigation(client: Bridge, config: ResolvedConfig, url: URL, hash: string): Promise<NavigationOutcome> {
+	const path = normalizePath(url.pathname);
+
+	// A sign-in request in the address is taken once, then the same page is loaded without it, so the address the
+	// navigation ends on never shows it: while it is unspent, anyone holding it could sign in on it.
+	if (config.signInRequests && url.searchParams.has('request')) {
+		await client.request.use(url.searchParams.get('request') ?? '').catch(() => undefined);
+		const clean = new URL(url);
+		clean.searchParams.delete('request');
+		return { type: 'go', to: `${clean.pathname}${clean.search}${clean.hash}` };
+	}
+
+	// An email link lands on the email-links address with its token in the fragment: on to its page.
+	const link = readEmailLink(hash);
+	if (link !== null) {
+		const page = `${config.authBase}/${pageForLink(link)}`;
+		if (path !== page) return { type: 'go', to: `${page}${hash}` };
+	}
+	if (config.authBase !== '' && path === config.authBase) return { type: 'go', to: `${config.authBase}/sign-in${url.search}` };
+
+	// Whatever goes wrong while reading the stored sign-in, renewing it or loading flags, the visitor is treated as signed
+	// out and the page decides from that: a public page shows, a page that needs sign-in sends the visitor to sign in.
+	const decision = await guard(client, config, url).catch(() => signedOutDecision(config, url));
+	switch (decision.type) {
+		case 'sign-in':
+		case 'redirect':
+			return { type: 'go', to: decision.to };
+		case 'forbidden':
+			return { type: 'forbidden' };
+		case 'allow':
+			return { type: 'allow' };
+	}
+}
+
 /** The guard every navigation runs: provideBridge() puts it on the route that holds the app's routes. */
 const bridgeGuard: CanActivateFn = async (_route, state): Promise<boolean | UrlTree> => {
 	const router = inject(Router);
@@ -109,38 +150,8 @@ const bridgeGuard: CanActivateFn = async (_route, state): Promise<boolean | UrlT
 	// every navigation, so a stylesheet that arrives later takes it away again.
 	fallBackFromBrowserFont();
 	const url = new URL(state.url, window.location.origin);
-	const path = normalizePath(url.pathname);
-
-	// A sign-in request in the address is taken once, then the same page is loaded without it, so the address the
-	// navigation ends on never shows it: while it is unspent, anyone holding it could sign in on it.
-	if (config.signInRequests && url.searchParams.has('request')) {
-		await client.request.use(url.searchParams.get('request') ?? '').catch(() => undefined);
-		const clean = new URL(url);
-		clean.searchParams.delete('request');
-		return router.parseUrl(`${clean.pathname}${clean.search}${clean.hash}`);
-	}
-
-	// An email link lands on the email-links address with its token in the fragment: on to its page.
-	const hash = url.hash !== '' ? url.hash : window.location.hash;
-	const link = readEmailLink(hash);
-	if (link !== null) {
-		const page = `${config.authBase}/${pageForLink(link)}`;
-		if (path !== page) return router.parseUrl(`${page}${hash}`);
-	}
-	if (config.authBase !== '' && path === config.authBase) return router.parseUrl(`${config.authBase}/sign-in${url.search}`);
-
-	// Whatever goes wrong while reading the stored sign-in, renewing it or loading flags, the visitor is treated as signed
-	// out and the page decides from that: a public page shows, a page that needs sign-in sends the visitor to sign in.
-	const decision = await guard(client, config, url).catch(() => signedOutDecision(config, url));
-	switch (decision.type) {
-		case 'sign-in':
-		case 'redirect':
-			return router.parseUrl(decision.to);
-		case 'forbidden':
-			return false;
-		case 'allow':
-			return true;
-	}
+	const outcome = await decideNavigation(client, config, url, url.hash !== '' ? url.hash : window.location.hash);
+	return outcome.type === 'allow' ? true : outcome.type === 'forbidden' ? false : router.parseUrl(outcome.to);
 };
 
 /** The route that holds the app's routes and runs the guard on every navigation. */

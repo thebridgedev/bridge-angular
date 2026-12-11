@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { BridgeError } from '@nebulr-group/bridge-auth-core';
 import { errorMessage, setAppCopy, translator } from './i18n.js';
-import { PLUGIN_EN, PLUGIN_LOCALES } from './messages.js';
+import { PLUGIN_EN, PLUGIN_LOCALES } from './messages.testing';
 import { readPaymentRequired } from './upgrade.js';
 
 describe('the plugin copy', () => {

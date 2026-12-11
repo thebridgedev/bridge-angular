@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { get } from './store.js';
 import { memoryStorage } from '@nebulr-group/bridge-auth-core';
 import { createFakeIssuer } from '@nebulr-group/bridge-auth-core/testing';
-import { calls } from '../../../test-stubs/app-navigation.js';
+import { calls } from '../../../test/navigation';
 import { resetClient, startClient } from './client.js';
 import { resolveConfig, type BridgeConfig } from './config.js';
 import { logout } from './logout.js';

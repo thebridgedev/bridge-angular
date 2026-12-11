@@ -4,6 +4,6 @@
     "types": ["node", "vitest/globals"],
     "declaration": false
   },
-  "include": ["internal/**/*.ts", "src/**/*.ts", "test/**/*.ts"],
+  "include": ["internal/**/*.ts", "src/**/*.ts", "server/**/*.ts", "test/**/*.ts", "test-fixtures/**/*.ts"],
   "exclude": []
 }

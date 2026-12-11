@@ -53,6 +53,11 @@ describe('the public names are the naming table\'s (TBP-840)', () => {
 		expect(bridge.BridgeUpgradeDialog).toBe(bridge.UpgradeDialog);
 	});
 
+	it('the server entry has the table\'s one name (TBP-1320 rows, TBP-1319): bridgeSession', async () => {
+		const server = await import('../server/src/index');
+		expect(Object.keys(server).sort()).toEqual(['bridgeSession']);
+	});
+
 	it('no name is in two entries', () => {
 		const seen = new Map<string, string>();
 		for (const [entry, exports] of Object.entries(ENTRIES)) for (const name of Object.keys(exports)) {

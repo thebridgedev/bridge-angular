@@ -44,8 +44,21 @@ function fromClient<T>(pick: (client: Bridge) => { subscribe(listener: (value: T
 
 const LOADING: SessionState = { status: 'loading' };
 
+/**
+ * In server session mode, who the server said is signed in (TransferState, never a token), until the page's client
+ * knows: the first render in the browser then matches the page the server rendered. Set in the browser only.
+ */
+const serverSeed = writable<SessionState | null>(null);
+
+/** Sets (or clears) who the server said is signed in, for `session` while the page's client is still loading. */
+export function seedSession(state: SessionState | null): void {
+	serverSeed.set(state);
+}
+
 /** Who is signed in: `loading`, `signed-out` (with why) or `signed-in` (with the user and workspace). */
-export const session: BridgeSignal<SessionState> = storeSignal(fromClient((client) => client.session, LOADING));
+export const session: BridgeSignal<SessionState> = storeSignal(
+	derived([fromClient((client) => client.session, LOADING), serverSeed], ([state, seed]) => (state.status === 'loading' && seed !== null ? seed : state)),
+);
 
 /** The signed-in user, or null. */
 export const user: BridgeSignal<SessionUser | null> = storeSignal(derived(session, (s) => (s.status === 'signed-in' ? s.user : null)));

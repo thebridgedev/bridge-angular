@@ -8,7 +8,7 @@ The guides for `@nebulr-group/bridge-angular` 1.0, for the developer integrating
 - **[Flags and route guards](flags/flags.md)**: every gate as a flag, route rules, `requireFlag`, `<bridge-feature-flag>`, and the standard flags.
 - **[Billing](billing/billing.md)**: plans, checkout, the billing portal, notices and plan limits.
 - **[The team panel](team/team.md)**: members, invites, roles and workspace settings.
-- **[Your server](server/server.md)**: this package has no server side; which backend package checks tokens.
+- **[Your server](server/server.md)**: pages rendered on the server (the server sign-in session), and which backend package checks tokens.
 - **[Live updates](live-updates/live-updates.md)**: screens that refresh within a second of a change.
 - **[Theming](theming/theming.md)**: tokens, your own CSS, and the customisation rungs.
 - **[Hand-off mode](handoff/handoff.md)**: a sign-in page for a command-line tool.

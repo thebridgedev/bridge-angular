@@ -4,7 +4,7 @@
 
 **Supported versions:** Angular 21 and 22 (peer ranges `@angular/core`, `@angular/common`, `@angular/router` and `@angular/platform-browser` `^21.0.0 || ^22.0.0`). Both are built and tested from the packed package before every publish.
 
-> **This is the 1.0 alpha**, built from `@nebulr-group/bridge-svelte` 1.0.0-alpha.43 on `@nebulr-group/bridge-auth-core` 1.0.0-alpha.35 and the new Bridge API. It installs from the `alpha` tag. It runs in the browser and signs people in with email and password, passkeys, email codes and links, and the providers the app turns on. It works in zoneless apps.
+> **This is the 1.0 alpha**, built from `@nebulr-group/bridge-svelte` 1.0.0-alpha.43 and its server sign-in session, on `@nebulr-group/bridge-auth-core` 1.0.0-alpha.37 and the new Bridge API. It installs from the `alpha` tag. It runs in the browser, or renders pages on the server with the server sign-in session (**an app that renders pages on the server now needs a session secret**, see below), and signs people in with email and password, passkeys, email codes and links, and the providers the app turns on. It works in zoneless apps.
 
 **[The Bridge](https://thebridge.dev/?utm_source=npm&utm_medium=readme&utm_campaign=bridge-angular)** is a hosted backend for SaaS apps: sign-in, multi-tenant workspaces, Stripe subscriptions with plan limits, and feature flags, managed from one dashboard.
 
@@ -67,9 +67,28 @@ In your app's settings in Bridge, add your app's address as a browser address an
 
 The sign-in pages, the billing pages, the stylesheet and the screens' words in each language load when first needed, in chunks of their own, so a new app's first bundle stays under Angular's default size budget (about 475 kB on Angular 21). The pages and their parts are imported from `@nebulr-group/bridge-angular/auth`, `/profile`, `/billing` and `/team`; the main entry has what an app shows on every page.
 
+### Pages rendered on the server
+
+With Angular SSR (`ng new --ssr`), the server signs people in itself (TBP-1319): the session lives in two cookies the page cannot read, so a page rendered on the server, and the very first page after sign-in, know who is signed in, and a signed-out visitor never gets a protected page's HTML. **An app that renders pages on the server now needs a session secret**: your app's own, at least 32 characters, separate from the app key. Without it `bridgeSession` refuses to start (never while `ng build` loads `server.ts`).
+
+```ts
+// src/server.ts: BRIDGE_ISSUER, BRIDGE_APP_KEY and BRIDGE_SESSION_SECRET from the server's environment
+import { bridgeSession } from '@nebulr-group/bridge-angular/server';
+
+app.use(bridgeSession()); // after express.static, before Angular's handler
+app.use((req, res, next) => {
+  angularApp
+    .handle(req, { bridge: res.locals.bridge }) // who is signed in, for the render
+    .then((response) => (response ? writeResponseToNodeResponse(response, res) : next()))
+    .catch(next);
+});
+```
+
+Register `https://<your app>/auth/session/callback` as a sign-in return. `provideBridge` needs nothing more: on the server its route rules decide the page, and calls with `HttpClient` to your own API carry the person's token. See [Your server](../learning/server/server.md#pages-rendered-on-the-server-the-sign-in-session).
+
 ### On your server
 
-This package runs in the browser and has no server side, so it takes no app key. To check the token each call to your API carries, use a backend package: `@nebulr-group/bridge-nestjs`, or auth-core's `createBridgeServer` (both need your app's key and refuse to start without it).
+To check the token each call to your API carries, use a backend package: `@nebulr-group/bridge-nestjs`, or auth-core's `createBridgeServer` (both need your app's key and refuse to start without it).
 
 ## What it gives you
 
@@ -85,6 +104,7 @@ Components are standalone, with the bridge-svelte name as the class (the pages a
 | Team | `TeamPanel`, `MemberList`, `InviteDialog`, `InviteList`, `EditMemberDialog`, `WorkspaceForm`, `ProfileForm` |
 | State | `session`, `user`, `workspace`, `workspaces`, `me`, `flags`, `billing`, `plans`, `usage`, `liveStatus` (Angular signals, which also keep `subscribe`), `getBridge()` |
 | Hand-off | `HandoffSignIn`, `readHandoff`, `handoffSignIn`: a sign-in page for a command-line tool |
+| Server | `@nebulr-group/bridge-angular/server`: `bridgeSession(options)`, the server sign-in session for pages rendered on the server |
 | Hosted mode | `hosted: {}` in the config: `/auth/sign-in` sends people to the page Bridge hosts for the app, and `/auth/callback` finishes the sign-in when they come back |
 
 All the guides: [the learning docs](../learning/README.md).

@@ -1,0 +1,39 @@
+{
+	"$schema": "./node_modules/@angular/cli/lib/config/schema.json",
+	"version": 1,
+	"newProjectRoot": "projects",
+	"cli": { "analytics": false },
+	"projects": {
+		"ssr-session": {
+			"projectType": "application",
+			"root": "",
+			"sourceRoot": "src",
+			"architect": {
+				"build": {
+					"builder": "@angular/build:application",
+					"options": {
+						"outputPath": "dist/ssr-session",
+						"browser": "src/main.ts",
+						"server": "src/main.server.ts",
+						"outputMode": "server",
+						"ssr": { "entry": "src/server.ts" },
+						"security": { "allowedHosts": ["localhost", "127.0.0.1"] },
+						"tsConfig": "tsconfig.json",
+						"styles": ["src/styles.css"],
+						"preserveSymlinks": false
+					},
+					"configurations": {
+						"production": { "outputHashing": "all" },
+						"development": { "optimization": false, "extractLicenses": false, "sourceMap": true }
+					},
+					"defaultConfiguration": "production"
+				},
+				"serve": {
+					"builder": "@angular/build:dev-server",
+					"configurations": { "development": { "buildTarget": "ssr-session:build:development" } },
+					"defaultConfiguration": "development"
+				}
+			}
+		}
+	}
+}

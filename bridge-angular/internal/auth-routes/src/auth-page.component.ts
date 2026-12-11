@@ -5,6 +5,7 @@ import { readReturnTo, signInPlaceOf, signsInOnHostedPage, withReturnTo } from '
 import {
 	chooseEmail,
 	emailChosen,
+	errorMessage,
 	firstView,
 	getBridge,
 	isCodePage,
@@ -16,6 +17,7 @@ import {
 	ROUTE_PARAM,
 	session,
 	signedIn,
+	useServerSignIn,
 	useTranslator,
 	type BridgeMessages,
 	type PhoneSignIn,
@@ -91,10 +93,20 @@ import { WorkspaceChooser } from '@nebulr-group/bridge-angular/internal/workspac
 						}
 					} @else if (p === 'sign-in' && (config?.hosted || onHosted()) && hostedPhoneFirst()) {
 						<bridge-device-sign-in [messages]="messages()" [onUseEmail]="phone() === 'only' ? undefined : useEmail" [onSignedIn]="afterSwitch" />
+					} @else if ((p === 'sign-in' || p === 'sign-up') && config?.serverSession && config?.hosted) {
+						<bridge-hosted-sign-in [messages]="messages()" [page]="p" />
 					} @else if (p === 'sign-in' && config?.hosted) {
 						<bridge-hosted-sign-in [messages]="messages()" />
 					} @else if ((p === 'sign-in' || p === 'sign-up') && onHosted()) {
 						<bridge-hosted-sign-in [messages]="messages()" [page]="p" [redirectUri]="hostedReturn()" />
+					} @else if ((p === 'sign-in' || p === 'sign-up') && serverRequest() !== 'ready') {
+						@if (serverRequest() === 'starting') {
+							<div class="bridge-auth-settling" data-bridge-auth-settling><bridge-spinner [size]="24" /></div>
+						} @else {
+							<bridge-auth-form-wrapper [heading]="t()('login.heading')" data-bridge-server-sign-in="failed">
+								<bridge-alert variant="error">{{ serverFailure() }}</bridge-alert>
+							</bridge-auth-form-wrapper>
+						}
 					} @else if (p === 'sign-in') {
 						<bridge-sign-in-form [messages]="messages()" />
 					} @else if (p === 'callback') {
@@ -182,7 +194,17 @@ export class BridgeAuthPage {
 	 * How the app shows "Sign in with your phone" (TBP-1216), null when it has it off; undefined while asked. A page that
 	 * signs in for other apps' requests (Bridge's hosted page) never offers it: the code would sign in this page, not the app.
 	 */
-	protected readonly phone = signal<PhoneSignIn | null | undefined>(this.config?.signInRequests ? null : undefined);
+	protected readonly phone = signal<PhoneSignIn | null | undefined>(this.config?.signInRequests || this.config?.serverSession ? null : undefined);
+
+	/**
+	 * Server session mode with the app's own forms (TBP-1319, the default): the app's server starts the sign-in, and the
+	 * forms sign in on its request, so a finished sign-in goes to the server's callback with the code. 'ready' once the
+	 * request is in use, or when the server does not start it here. One view of the page starts one sign-in: the server
+	 * allows a few starts a minute per address.
+	 */
+	protected readonly serverRequest = signal<'starting' | 'ready' | 'failed'>(this.config?.serverSession && !this.config?.hosted ? 'starting' : 'ready');
+	protected readonly serverFailure = signal<string>('');
+	private serverStarted = false;
 	private readonly tvLike = signal(false);
 	private readonly usesEmail = signal(emailChosen());
 
@@ -214,6 +236,20 @@ export class BridgeAuthPage {
 				.catch(() => {
 					this.phone.set(null);
 					this.onHosted.set(false);
+				});
+		});
+
+		effect(() => {
+			const current = this.current();
+			const base = this.config?.serverSession ?? null;
+			if (base === null || typeof window === 'undefined' || this.serverStarted || this.serverRequest() !== 'starting') return;
+			if ((current !== 'sign-in' && current !== 'sign-up') || this.onHosted() !== false) return;
+			this.serverStarted = true;
+			useServerSignIn(getBridge(), base, readReturnTo(location.href, this.config?.returnToParam) ?? this.config?.afterSignIn ?? '/')
+				.then(() => this.serverRequest.set('ready'))
+				.catch((error: unknown) => {
+					this.serverFailure.set(errorMessage(error, this.t(), 'error.unavailable'));
+					this.serverRequest.set('failed');
 				});
 		});
 

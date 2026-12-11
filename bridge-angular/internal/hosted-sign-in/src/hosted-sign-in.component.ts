@@ -1,6 +1,6 @@
 import { afterNextRender, ChangeDetectionStrategy, Component, DestroyRef, inject, input, signal, type TemplateRef } from '@angular/core';
-import { readReturnTo, stashReturnTo } from '@nebulr-group/bridge-auth-core';
-import { errorMessage, getBridge, leaveFor, peekConfig, useTranslator, type BridgeMessages } from '@nebulr-group/bridge-angular/internal/core';
+import { BridgeError, readReturnTo, stashReturnTo } from '@nebulr-group/bridge-auth-core';
+import { errorMessage, getBridge, hostedPageOn, leaveFor, peekConfig, startServerSignIn, useTranslator, type BridgeMessages } from '@nebulr-group/bridge-angular/internal/core';
 import { Alert } from '@nebulr-group/bridge-angular/internal/alert';
 import { AuthFormWrapper } from '@nebulr-group/bridge-angular/internal/auth-form-wrapper';
 import { Spinner } from '@nebulr-group/bridge-angular/internal/spinner';
@@ -49,6 +49,15 @@ export class HostedSignIn {
 		const config = peekConfig();
 		const form = this.page();
 		try {
+			// Server session mode (TBP-1319): the app's server starts the sign-in on Bridge's page and finishes it at its
+			// callback. Once per view of the page: the server allows a few starts a minute per address.
+			if (config?.serverSession) {
+				const started = await startServerSignIn(config.serverSession, readReturnTo(location.href, config.returnToParam) ?? config.afterSignIn);
+				const to = hostedPageOn(started, form);
+				if (to === null) throw new BridgeError('misconfigured', 'Bridge lists no hosted sign-in page for this app.');
+				this.stopLeaving = leaveFor(to);
+				return;
+			}
 			const hosted = config?.hosted ?? {};
 			const redirectUri = this.redirectUri() ?? hosted.redirectUri ?? new URL(`${config?.authBase ?? '/auth'}/callback`, location.origin).toString();
 			// Where to go once signed in survives the trip to Bridge's page, in this tab.

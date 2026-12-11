@@ -104,6 +104,15 @@ export interface BridgeConfig {
 	/** Hints flag rules may read, such as a country or a page. Who the person is always comes from their token. */
 	readonly hints?: Readonly<Record<string, Hint>>;
 	/**
+	 * Server session mode (TBP-1319): the app's server holds the session (`bridgeSession()` from
+	 * `@nebulr-group/bridge-angular/server` in `server.ts`), and this page takes only 5-minute access tokens from it.
+	 * Sign-in starts on the server; the app's own forms (or Bridge's hosted page, when the app's setting or `hosted` says
+	 * so) sign in on its request, and nothing is kept in the browser's storage. `true`
+	 * for the routes at `/auth/session`, or the path the server's `session.base` names. `storage` does not apply.
+	 * @default on, at the server's `session.base`, when the page was rendered by a server running `bridgeSession()`; else off
+	 */
+	readonly serverSession?: boolean | string;
+	/**
 	 * The flags the plugin's own screens gate on. Bridge keeps four standard
 	 * flags for every app; name your own here to use those instead.
 	 */
@@ -164,6 +173,8 @@ export interface BridgeConfig {
 	 * Hosted mode: sign in on the page Bridge hosts for the app instead of the
 	 * app's own forms. The sign-in page sends the browser there, and
 	 * `<auth base>/callback` finishes the sign-in when it comes back.
+	 *
+	 * In server session mode the server starts the sign-in on Bridge's page and its callback finishes it.
 	 */
 	readonly hosted?: {
 		/**
@@ -203,6 +214,8 @@ export interface ResolvedConfig {
 	readonly signInRequests: boolean;
 	readonly linkAddress: string | undefined;
 	readonly hosted: { readonly redirectUri?: string; readonly linkAddress?: string } | null;
+	/** Where the server's session routes are, in server session mode; null when the page holds the session itself. */
+	readonly serverSession: string | null;
 }
 
 /** A path without a trailing slash, `''` for the root. */
@@ -241,6 +254,13 @@ export function checkIssuer(issuer: string | undefined): string {
 	return issuer.trim();
 }
 
+function serverSessionOf(value: BridgeConfig['serverSession']): string | null {
+	if (value === undefined || value === false) return null;
+	if (value === true) return '/auth/session';
+	if (typeof value !== 'string') throw new Error(`[bridge] serverSession is true, or the path of the server's session routes such as /auth/session; got "${String(value)}".`);
+	return base(value, '/auth/session');
+}
+
 function storageOf(value: BridgeConfig['storage']): 'local' | 'memory' {
 	if (value === undefined || value === 'local' || value === 'memory') return value ?? 'local';
 	throw new Error(`[bridge] storage is 'local' or 'memory'; got "${String(value)}".`);
@@ -250,6 +270,7 @@ export function resolveConfig(config: BridgeConfig, envIssuer: string | undefine
 	const authBase = base(config.auth?.base, '/auth');
 	const billingBase = base(config.billing?.base, '/subscription');
 	const paywall = config.billing?.paywall;
+	const serverSession = serverSessionOf(config.serverSession);
 	return {
 		issuer: checkIssuer(config.issuer ?? envIssuer),
 		rules: config.rules ?? [],
@@ -279,5 +300,6 @@ export function resolveConfig(config: BridgeConfig, envIssuer: string | undefine
 		signInRequests: config.handoff?.requests === true,
 		linkAddress: config.linkAddress,
 		hosted: config.hosted ?? null,
+		serverSession,
 	};
 }

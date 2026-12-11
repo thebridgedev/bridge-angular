@@ -13,12 +13,12 @@ export default defineConfig({
 	resolve: {
 		alias: [
 			{ find: /^@nebulr-group\/bridge-angular\/internal\/([^/]+)$/, replacement: here('./internal/$1/src/index.ts') },
-			{ find: /^@nebulr-group\/bridge-angular\/(auth|profile|billing|team)$/, replacement: here('./$1/src/index.ts') },
+			{ find: /^@nebulr-group\/bridge-angular\/(auth|profile|billing|team|server)$/, replacement: here('./$1/src/index.ts') },
 			{ find: /^@nebulr-group\/bridge-angular$/, replacement: here('./src/public-api.ts') },
 		],
 	},
 	test: {
-		include: ['internal/**/*.test.ts', 'src/**/*.test.ts', 'test/**/*.test.ts'],
+		include: ['internal/**/*.test.ts', 'src/**/*.test.ts', 'server/**/*.test.ts', 'test/**/*.test.ts'],
 		exclude: ['test/pending/**', '**/node_modules/**'],
 		environment: 'jsdom',
 		globals: false,

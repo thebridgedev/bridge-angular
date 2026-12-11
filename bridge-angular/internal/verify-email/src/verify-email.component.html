@@ -1,0 +1,88 @@
+@let v = view();
+@if (v.step === 'checking') {
+	<bridge-auth-form-wrapper [heading]="null" [class]="klass()" [attr.style]="styleText()" data-bridge-verify-email="checking">
+		<div class="bridge-auth-settling" data-bridge-auth-settling>
+			<bridge-spinner [size]="24" />
+			<span>{{ t()('link.checking') }}</span>
+		</div>
+	</bridge-auth-form-wrapper>
+} @else if (v.step === 'confirm') {
+	<bridge-link-confirm [heading]="t()('link.verifyEmail.heading')" [headingSnippet]="headingSnippet()" [label]="t()('link.button.verifyEmail')" [description]="t()('link.verifyEmail.description')" [onconfirm]="confirm" [messages]="messages()" [class]="klass()" [style]="styleText()" data-bridge-verify-email="confirm" />
+} @else if (v.step === 'gone') {
+	<bridge-link-gone [heading]="t()('signup.heading')" [headingSnippet]="headingSnippet()" [state]="v.state" [href]="authBase + '/sign-up'" [messages]="messages()" [class]="klass()" [style]="styleText()" [attr.data-bridge-verify-email]="v.state" />
+} @else if (v.step === 'working') {
+	<bridge-auth-form-wrapper [heading]="null" [class]="klass()" [attr.style]="styleText()" data-bridge-verify-email="working">
+		<div class="bridge-auth-settling" data-bridge-auth-settling>
+			<bridge-spinner [size]="24" />
+			<span>{{ t()('verify.finishing') }}</span>
+		</div>
+	</bridge-auth-form-wrapper>
+} @else if (v.step === 'return') {
+	<bridge-return-continue [url]="v.url" [headingSnippet]="headingSnippet()" [messages]="messages()" [class]="klass()" [style]="styleText()" />
+} @else if (v.step === 'signed-in') {
+	<bridge-auth-form-wrapper [heading]="t()('signup.heading')" [headingSnippet]="headingSnippet()" [class]="klass()" [attr.style]="styleText()" data-bridge-verify-email="signed-in">
+		<div class="bridge-form-footer">
+			<a [href]="v.to" class="bridge-link">{{ t()('invite.continue') }}</a>
+		</div>
+	</bridge-auth-form-wrapper>
+} @else if (v.step === 'already') {
+	<bridge-auth-form-wrapper [heading]="t()('signup.heading')" [headingSnippet]="headingSnippet()" [class]="klass()" [attr.style]="styleText()" data-bridge-verify-email="already">
+		<bridge-alert variant="info" data-bridge-already-had-account>{{ t()('signup.alreadyHadAccount') }}</bridge-alert>
+		<button type="button" class="bridge-btn bridge-btn-primary" (click)="v.then()">{{ t()('invite.continue') }}</button>
+	</bridge-auth-form-wrapper>
+} @else if (v.step === 'password') {
+	<bridge-auth-form-wrapper [heading]="t()('forgot.headingSet')" [headingSnippet]="headingSnippet()" [class]="klass()" [attr.style]="styleText()" data-bridge-verify-email="password">
+		@if (v.error) {
+			<bridge-alert variant="error">{{ v.error }}</bridge-alert>
+		}
+		<form novalidate (submit)="choosePassword($event)">
+			<div class="bridge-form-group">
+				<label for="verify-password">{{ t()('field.newPassword') }}</label>
+				<bridge-password-input
+					id="verify-password"
+					name="password"
+					aria-describedby="verify-password-rules"
+					[aria-invalid]="chosenProblem() ? 'true' : undefined"
+					autocomplete="new-password"
+					[placeholder]="t()('rules.minLength', { count: minLength() })"
+					[(value)]="chosen"
+					[showLabel]="t()('action.showPassword')"
+					[hideLabel]="t()('action.hidePassword')"
+					[disabled]="v.sending"
+					required
+				/>
+				<bridge-password-hint id="verify-password-rules" [rules]="rules()" [password]="chosen()" [problem]="chosenProblem()" [t]="t()" />
+				@if (passwordStrength() && rules()?.strengthMeter !== false) {<bridge-password-strength [password]="chosen()" [rules]="rules()" [t]="t()" />}
+				@if (v.leaked !== undefined && v.leaked === chosen()) {
+					<button type="button" class="bridge-btn bridge-btn-secondary bridge-leaked-confirm" data-bridge-leaked-use-anyway (click)="sendPassword(true)" [disabled]="v.sending">
+						{{ t()('password.leaked.useAnyway') }}
+					</button>
+				}
+			</div>
+			<button type="submit" class="bridge-btn-primary" [disabled]="v.sending">
+				@if (v.sending) {<bridge-spinner [size]="16" />}
+				{{ t()('forgot.setSubmit') }}
+			</button>
+		</form>
+	</bridge-auth-form-wrapper>
+} @else if (v.step === 'second') {
+	<bridge-second-step-form [step]="v.second" [onStep]="onStep" [class]="klass()" [style]="styleText()" [messages]="messages()" />
+} @else if (v.step === 'workspace') {
+	<bridge-auth-form-wrapper [heading]="t()('workspace.chooseHeading')" [headingSnippet]="headingSnippet()" [class]="klass()" [attr.style]="styleText()" data-bridge-verify-email="workspace">
+		@if (already()) {<bridge-alert variant="info" data-bridge-already-had-account>{{ t()('signup.alreadyHadAccount') }}</bridge-alert>}
+		<bridge-workspace-chooser [workspaces]="v.workspaces" [onChoose]="choose" [messages]="messages()" />
+	</bridge-auth-form-wrapper>
+} @else {
+	<bridge-auth-form-wrapper [heading]="t()('signup.heading')" [headingSnippet]="headingSnippet()" [class]="klass()" [attr.style]="styleText()" data-bridge-verify-email="failed" [attr.data-error-kind]="v.step === 'failed' ? v.kind : null">
+		@if (v.step === 'failed') {<bridge-alert variant="error">{{ v.message }}</bridge-alert>}
+		@if (v.step === 'failed' && v.kind === 'wrong-device') {
+			<!-- Another browser or device: signing up again here is the way on (the link still works where it started). -->
+			<div class="bridge-form-footer">
+				<a [href]="authBase + '/sign-up'" class="bridge-link" data-bridge-verify-sign-up-again>{{ t()('login.signupLink') }}</a>
+			</div>
+		}
+		<div class="bridge-form-footer">
+			<a [href]="authBase + '/sign-in'" class="bridge-link">{{ t()('action.backToSignIn') }}</a>
+		</div>
+	</bridge-auth-form-wrapper>
+}

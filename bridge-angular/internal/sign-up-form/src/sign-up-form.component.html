@@ -1,0 +1,225 @@
+@if (heldBack() !== null) {
+	<bridge-return-continue [url]="heldBack()!" [messages]="messages()" [class]="klass()" [style]="styleText()" />
+} @else if (settled()) {
+	<bridge-auth-form-wrapper [heading]="null" [class]="klass()" [attr.style]="styleText()">
+		<div class="bridge-auth-settling" data-bridge-auth-settling><bridge-spinner [size]="24" /></div>
+	</bridge-auth-form-wrapper>
+} @else if (after()) {
+	<bridge-second-step-form [step]="after()!" [onStep]="follow" [class]="klass()" [style]="styleText()" [messages]="messages()" />
+} @else if (choice()) {
+	<bridge-auth-form-wrapper [heading]="t()('workspace.chooseHeading')" [class]="klass()" [attr.style]="styleText()" data-bridge-sign-up-step="workspace">
+		<bridge-workspace-chooser [workspaces]="choice()!.workspaces" [onChoose]="chooseWorkspace" [messages]="messages()" />
+	</bridge-auth-form-wrapper>
+} @else if (codeStep() && offeringPasskey() && !choosingPassword()) {
+	<bridge-auth-form-wrapper [heading]="t()('passkey.create')" [description]="t()('signup.passkeyIntro')" [class]="klass()" [attr.style]="styleText()" data-bridge-sign-up-step="passkey">
+		@if (failure()) {<bridge-alert variant="error" data-bridge-sign-up-passkey-failed>{{ failure() }}</bridge-alert>}
+		<button type="button" class="bridge-btn bridge-btn-primary" data-bridge-sign-up-passkey-create (click)="createPasskey()" [disabled]="loading()">
+			@if (loading()) {<bridge-spinner [size]="16" />} @else {{{ t()('passkey.create') }}}
+		</button>
+		<div class="bridge-form-footer">
+			@if (passwordTaken()) {
+				<button type="button" class="bridge-link" data-bridge-sign-up-password-instead (click)="failure.set(null); choosingPassword.set(true)" [disabled]="loading()">{{ t()('signup.passwordInstead') }}</button>
+			} @else {
+				<button type="button" class="bridge-link" data-bridge-sign-up-without-passkey (click)="withoutPasskey()" [disabled]="loading()">{{ t()('signup.withoutPasskey') }}</button>
+			}
+		</div>
+	</bridge-auth-form-wrapper>
+} @else if (codeStep() && choosingPassword()) {
+	<bridge-auth-form-wrapper [heading]="t()('signup.choosePasswordHeading')" [description]="t()('signup.choosePasswordIntro')" [class]="klass()" [attr.style]="styleText()" data-bridge-sign-up-step="password">
+		@if (failure()) {<bridge-alert variant="error">{{ failure() }}</bridge-alert>}
+		<form novalidate (submit)="choosePassword($event)">
+			<div class="bridge-form-group">
+				<label for="signup-password">{{ t()('field.password') }}</label>
+				<bridge-password-input
+					id="signup-password"
+					autocomplete="new-password"
+					name="password"
+					[placeholder]="t()('rules.minLength', { count: minLength() })"
+					required
+					[(value)]="password"
+					[disabled]="loading()"
+					aria-describedby="signup-password-rules"
+					[aria-invalid]="problemOf('password', password()) ? 'true' : undefined"
+					[showLabel]="t()('action.showPassword')"
+					[hideLabel]="t()('action.hidePassword')"
+				/>
+				<bridge-password-hint id="signup-password-rules" [rules]="options()?.password" [password]="password()" [email]="email().trim() || null" [problem]="problemOf('password', password())" [t]="t()" />
+				@if (passwordStrength() && options()?.password?.strengthMeter !== false) {<bridge-password-strength [password]="password()" [rules]="options()?.password" [userInputs]="userInputs()" [t]="t()" />}
+				@if (confirmLeak()) {
+					<button type="button" class="bridge-btn bridge-btn-secondary bridge-leaked-confirm" data-bridge-leaked-use-anyway (click)="sendChosenPassword(true)" [disabled]="loading()">
+						{{ t()('password.leaked.useAnyway') }}
+					</button>
+				}
+			</div>
+			<button type="submit" class="bridge-btn bridge-btn-primary" [disabled]="loading()">
+				@if (loading()) {<bridge-spinner [size]="16" />} @else {{{ t()('signup.finish') }}}
+			</button>
+		</form>
+	</bridge-auth-form-wrapper>
+} @else if (codeStep()) {
+	<bridge-email-code-screen
+		[email]="codeStep()!.email"
+		[resendIn]="codeStep()!.resendIn"
+		[verify]="verifyCode"
+		[resend]="resendCode"
+		[onBack]="backFromCode"
+		[class]="klass()"
+		[style]="styleText()"
+		[messages]="messages()"
+		data-bridge-sign-up-step="code"
+	/>
+} @else if (sentTo() !== null) {
+	<bridge-auth-form-wrapper [heading]="t()('signup.successHeading')" [descriptionSnippet]="sentDescription" [class]="klass()" [attr.style]="styleText()" data-bridge-sign-up-step="sent">
+		@if (confirmed()) {
+			<bridge-alert variant="success" data-bridge-sign-up-confirmed>{{ t()('signup.confirmedElsewhere') }}</bridge-alert>
+		}
+	</bridge-auth-form-wrapper>
+	<ng-template #sentDescription>
+		<p class="bridge-step-desc" data-bridge-sign-up-sent>{{ t()('signup.successDescription', { email: sentTo() ?? '' }) }}</p>
+	</ng-template>
+} @else if (optionsPending()) {
+	<bridge-auth-form-wrapper [heading]="heading() === undefined ? t()('signup.heading') : heading()" [headingSnippet]="headingSnippet()" [class]="klass()" [attr.style]="styleText()" data-bridge-sign-up-step="loading">
+		<div class="bridge-auth-settling" data-bridge-auth-settling role="status"><bridge-spinner [size]="24" /></div>
+	</bridge-auth-form-wrapper>
+} @else if (closed()) {
+	<bridge-auth-form-wrapper [heading]="heading() === undefined ? t()('signup.heading') : heading()" [headingSnippet]="headingSnippet()" [class]="klass()" [attr.style]="styleText()" data-bridge-sign-up-step="closed">
+		<bridge-alert variant="info">{{ t()('signup.closed') }}</bridge-alert>
+		<div class="bridge-form-footer">
+			<a [href]="loginHref() ?? authBase + '/sign-in'" class="bridge-link">{{ t()('action.backToSignIn') }}</a>
+		</div>
+	</bridge-auth-form-wrapper>
+} @else {
+	<bridge-auth-form-wrapper [heading]="heading() === undefined ? t()('signup.heading') : heading()" [headingSnippet]="headingSnippet()" [logo]="showLogo() ? (options()?.app?.logo ?? null) : null" [class]="klass()" [attr.style]="styleText()" data-bridge-sign-up-step="form">
+		@if (failure()) {<bridge-alert variant="error">{{ failure() }}</bridge-alert>}
+		<form novalidate (submit)="submit($event)">
+			@if (!invite()) {
+				<!-- People never see this field; Bridge treats a sign-up that fills it in as a script's. -->
+				<div class="bridge-hp-field" aria-hidden="true">
+					<!-- A name no browser fills in by itself, so a person's autofill never trips it. -->
+					<label for="signup-hp">Leave this empty</label>
+					<input id="signup-hp" name="bridge-hp" type="text" tabindex="-1" autocomplete="off" data-1p-ignore data-lpignore="true" [value]="website()" (input)="website.set($any($event.target).value)" />
+				</div>
+			}
+			@if (askFirst() || askLast()) {
+				<div class="bridge-form-row">
+					@if (askFirst()) {
+					<div class="bridge-form-group">
+						<label for="signup-first-name">{{ t()('field.firstName') }}@if (!invite() && asked().firstName !== 'required') {&nbsp;<span class="bridge-optional">{{ t()('form.optional') }}</span>}</label>
+						<input id="signup-first-name" name="firstName" type="text" autocomplete="given-name" [placeholder]="t()('placeholder.firstName')" [required]="!invite() && asked().firstName === 'required'" [value]="firstName()" (input)="firstName.set($any($event.target).value)" [disabled]="loading()" [attr.aria-invalid]="problemOf('firstName', firstName()) ? 'true' : null" [attr.aria-describedby]="problemOf('firstName', firstName()) ? 'signup-first-name-problem' : null" />
+						<bridge-field-error id="signup-first-name-problem" field="firstName" [message]="problemOf('firstName', firstName())" />
+					</div>
+					}
+					@if (askLast()) {
+					<div class="bridge-form-group">
+						<label for="signup-last-name">{{ t()('field.lastName') }}@if (!invite() && asked().lastName !== 'required') {&nbsp;<span class="bridge-optional">{{ t()('form.optional') }}</span>}</label>
+						<input id="signup-last-name" name="lastName" type="text" autocomplete="family-name" [placeholder]="t()('placeholder.lastName')" [required]="!invite() && asked().lastName === 'required'" [value]="lastName()" (input)="lastName.set($any($event.target).value)" [disabled]="loading()" [attr.aria-invalid]="problemOf('lastName', lastName()) ? 'true' : null" [attr.aria-describedby]="problemOf('lastName', lastName()) ? 'signup-last-name-problem' : null" />
+						<bridge-field-error id="signup-last-name-problem" field="lastName" [message]="problemOf('lastName', lastName())" />
+					</div>
+					}
+				</div>
+			}
+			@if (!invite() && asked().username !== 'off') {
+				<div class="bridge-form-group">
+					<label for="signup-username">{{ t()('field.username') }}@if (!invite() && asked().username !== 'required') {&nbsp;<span class="bridge-optional">{{ t()('form.optional') }}</span>}</label>
+					<input id="signup-username" name="username" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" [required]="asked().username === 'required'" [value]="username()" (input)="username.set($any($event.target).value)" [disabled]="loading()" [attr.aria-invalid]="problemOf('username', username()) ? 'true' : null" [attr.aria-describedby]="problemOf('username', username()) ? 'signup-username-problem' : null" data-bridge-sign-up-field="username" />
+					<bridge-field-error id="signup-username-problem" field="username" [message]="problemOf('username', username())" />
+				</div>
+			}
+			@if (!invite()) {
+				<div class="bridge-form-group">
+					<label for="signup-email">{{ t()('field.email') }}</label>
+					<input id="signup-email" name="email" type="email" autocomplete="email" [placeholder]="t()('placeholder.email')" required [value]="email()" (input)="email.set($any($event.target).value)" [disabled]="loading()" [attr.aria-invalid]="problemOf('email', email()) ? 'true' : null" [attr.aria-describedby]="problemOf('email', email()) ? 'signup-email-problem' : null" />
+					<bridge-field-error id="signup-email-problem" field="email" [message]="problemOf('email', email())" />
+				</div>
+			}
+			@if (passwordOffered()) {
+			<div class="bridge-form-group">
+				<label for="signup-password">{{ t()('field.password') }}</label>
+				<bridge-password-input
+					id="signup-password"
+					autocomplete="new-password"
+					name="password"
+					[placeholder]="t()('rules.minLength', { count: minLength() })"
+					required
+					[(value)]="password"
+					[disabled]="loading()"
+					aria-describedby="signup-password-rules"
+					[aria-invalid]="problemOf('password', password()) ? 'true' : undefined"
+					[showLabel]="t()('action.showPassword')"
+					[hideLabel]="t()('action.hidePassword')"
+				/>
+				<bridge-password-hint id="signup-password-rules" [rules]="options()?.password" [password]="password()" [email]="email().trim() || null" [problem]="problemOf('password', password())" [t]="t()" />
+				@if (passwordStrength() && options()?.password?.strengthMeter !== false) {<bridge-password-strength [password]="password()" [rules]="options()?.password" [userInputs]="userInputs()" [t]="t()" />}
+				@if (confirmLeak()) {
+					<button type="button" class="bridge-btn bridge-btn-secondary bridge-leaked-confirm" data-bridge-leaked-use-anyway (click)="send(true)" [disabled]="loading()">
+						{{ t()('password.leaked.useAnyway') }}
+					</button>
+				}
+			</div>
+			}
+			@if (!invite() && asked().phoneNumber !== 'off') {
+				<div class="bridge-form-group">
+					<label for="signup-phone-number">{{ t()('field.phoneNumber') }}@if (!invite() && asked().phoneNumber !== 'required') {&nbsp;<span class="bridge-optional">{{ t()('form.optional') }}</span>}</label>
+					<input id="signup-phone-number" name="phoneNumber" type="tel" autocomplete="tel" [placeholder]="t()('placeholder.phoneNumber')" [required]="asked().phoneNumber === 'required'" [value]="phoneNumber()" (input)="phoneNumber.set($any($event.target).value)" [disabled]="loading()" [attr.aria-invalid]="problemOf('phoneNumber', phoneNumber()) ? 'true' : null" [attr.aria-describedby]="problemOf('phoneNumber', phoneNumber()) ? 'signup-phone-number-problem' : null" data-bridge-sign-up-field="phoneNumber" />
+					<bridge-field-error id="signup-phone-number-problem" field="phoneNumber" [message]="problemOf('phoneNumber', phoneNumber())" />
+				</div>
+			}
+			@if (!invite()) {
+				@for (field of fields()?.own ?? []; track field.label) {
+					@let own = 'own-' + field.label;
+					@let value = ownValues()[field.label];
+					@let problem = problemOf(own, value);
+					<div class="bridge-form-group">
+						@if (field.type === 'boolean') {
+							<label class="bridge-checkbox">
+								<input type="checkbox" [attr.name]="own" [checked]="value === 'true'" (change)="setOwn(field.label, $any($event.currentTarget).checked ? 'true' : 'false')" [required]="field.asked === 'required'" [disabled]="loading()" [attr.aria-invalid]="problem ? 'true' : null" [attr.aria-describedby]="problem ? 'signup-own-' + field.label + '-problem' : null" [attr.data-bridge-sign-up-field]="field.label" />
+								{{ labelOf(field) }}@if (field.asked !== 'required') {&nbsp;<span class="bridge-optional">{{ t()('form.optional') }}</span>}
+							</label>
+						} @else {
+							<label [attr.for]="'signup-own-' + field.label">{{ labelOf(field) }}@if (field.asked !== 'required') {&nbsp;<span class="bridge-optional">{{ t()('form.optional') }}</span>}</label>
+							@if (field.type === 'integer' || field.type === 'number') {
+								<input [attr.id]="'signup-own-' + field.label" [attr.name]="own" [attr.type]="inputOf(field.type).type" [attr.inputmode]="inputOf(field.type).inputmode ?? null" [bridgeNumbersOnly]="field.type" [required]="field.asked === 'required'" [value]="value ?? ''" (input)="setOwn(field.label, $any($event.target).value)" [disabled]="loading()" [attr.aria-invalid]="problem ? 'true' : null" [attr.aria-describedby]="problem ? 'signup-own-' + field.label + '-problem' : null" [attr.data-bridge-sign-up-field]="field.label" />
+							} @else {
+								<input [attr.id]="'signup-own-' + field.label" [attr.name]="own" [attr.type]="inputOf(field.type).type" [attr.inputmode]="inputOf(field.type).inputmode ?? null" [required]="field.asked === 'required'" [value]="value ?? ''" (input)="setOwn(field.label, $any($event.target).value)" [disabled]="loading()" [attr.aria-invalid]="problem ? 'true' : null" [attr.aria-describedby]="problem ? 'signup-own-' + field.label + '-problem' : null" [attr.data-bridge-sign-up-field]="field.label" />
+							}
+						}
+						<bridge-field-error [id]="'signup-own-' + field.label + '-problem'" [field]="own" [message]="problem" />
+					</div>
+				}
+			}
+			@if (workspace() === 'ask' && !invite()) {
+				<div class="bridge-form-group">
+					<label for="signup-workspace">{{ t()('field.workspaceName') }}&nbsp;<span class="bridge-optional">{{ t()('form.optional') }}</span></label>
+					<input id="signup-workspace" name="workspace" type="text" autocomplete="organization" [value]="workspaceName()" (input)="workspaceName.set($any($event.target).value)" [disabled]="loading()" />
+				</div>
+			}
+			@if (botCheck() !== undefined) {
+				<bridge-bot-check [siteKey]="botCheck()!.siteKey" [answer]="bot" [round]="botRound()" />
+			}
+			<button type="submit" class="bridge-btn bridge-btn-primary" [disabled]="loading()">
+				@if (loading()) {<bridge-spinner [size]="16" />} @else {{{ t()('signup.submit') }}}
+			</button>
+		</form>
+		@if (!invite() && (options()?.social ?? []).length > 0) {
+			<div class="bridge-divider" data-bridge-sign-up-or>{{ t()('magicLink.or') }}</div>
+			<!-- The provider's answer is finished on the sign-in page, which also asks for a workspace or a second step. -->
+			<bridge-social-buttons
+				[providers]="options()?.social ?? []"
+				intent="sign-up"
+				[returnPage]="signInPage()"
+				[signUp]="socialSignUp"
+				[disabled]="loading()"
+				[onError]="socialFailed"
+				[messages]="messages()"
+			/>
+		}
+		<bridge-terms-notice [notice]="options()?.signUpNotice" [appName]="options()?.app?.name" [messages]="messages()" />
+		@if (footer()) {
+			<ng-container [ngTemplateOutlet]="footer()!" />
+		} @else if (showLoginLink()) {
+			<div class="bridge-form-footer">
+				{{ t()('signup.loginPrompt') }} <a [href]="loginHref() ?? authBase + '/sign-in'" class="bridge-link">{{ t()('signup.loginLink') }}</a>
+			</div>
+		}
+	</bridge-auth-form-wrapper>
+}

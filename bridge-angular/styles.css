@@ -1,7 +1,8 @@
 /*
- * bridge-svelte default styles
+ * bridge-angular default styles (bridge-svelte's, as they are, and the Angular hosts at the end)
  *
- *   import '@nebulr-group/bridge-svelte/styles';
+ *   angular.json → "styles": ["node_modules/@nebulr-group/bridge-angular/styles.css", "src/styles.css"]
+ *   or in your stylesheet: @import '@nebulr-group/bridge-angular/styles.css';
  *
  * Without this file, components render as plain unstyled HTML — the headless
  * contract. With it, they get their structure plus a small default look driven
@@ -3451,5 +3452,30 @@
   [data-bridge-profile-menu-item]:focus-visible {
     outline: 2px solid var(--bridge-input-focus, var(--bridge-primary));
     outline-offset: -2px;
+  }
+}
+
+/*
+ * The Angular hosts (bridge-angular only). Each component is an element (`<bridge-sign-in-form>`). Where bridge-svelte's
+ * component draws one plain box, the element is that box and carries its attributes (`<bridge-alert data-bridge-alert>`),
+ * so the rules above that look at siblings and children apply as they are; it is a block here, as the box was. Every
+ * other element is only a holder and takes no room (`display: contents`). Zero specificity, in the layer: any rule
+ * above and any CSS of the app wins.
+ */
+@layer bridge {
+  :where(bridge-alert, bridge-auth-form-wrapper) {
+    display: block;
+  }
+  :where(bridge-spinner) {
+    display: inline-block;
+  }
+  :where(bridge-field-error):not([hidden]) {
+    display: block;
+  }
+  :where(
+    bridge-sign-out-button,
+    bridge-feature-flag
+  ) {
+    display: contents;
   }
 }

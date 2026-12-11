@@ -3,13 +3,13 @@ import { get } from './store.js';
 import { memoryStorage } from '@nebulr-group/bridge-auth-core';
 import { createFakeIssuer } from '@nebulr-group/bridge-auth-core/testing';
 import { calls } from '../../../test/navigation';
+import { componentSource } from '../../../test/source';
 import { resetClient, startClient } from './client.js';
 import { resolveConfig, type BridgeConfig } from './config.js';
 import { logout } from './logout.js';
 import { session } from './stores.js';
 
 const PASSWORD = 'correct horse battery';
-const files = import.meta.glob('../components/auth/SignOutButton.svelte', { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
 
 async function signedIn(config: BridgeConfig = {}, issuer: Parameters<typeof createFakeIssuer>[0] = {}) {
 	const fake = createFakeIssuer(issuer);
@@ -92,7 +92,7 @@ describe('signing out keeps people in the app, or where the developer chooses', 
 	});
 
 	it('<SignOutButton> signs out through logout() with its redirectTo and silent', () => {
-		const button = files['../components/auth/SignOutButton.svelte'] as string;
+		const button = componentSource('sign-out-button');
 		expect(button).toMatch(/getBridge\(\)\.logout\(/);
 		expect(button).toMatch(/redirectTo/);
 		expect(button).toMatch(/silent/);

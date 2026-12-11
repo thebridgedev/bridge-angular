@@ -16,7 +16,7 @@ import {
 	type MessageKey,
 } from '@nebulr-group/bridge-auth-core';
 import type { BridgeMessages } from './config.js';
-import { signal } from '@angular/core';
+import { computed, signal, type Signal } from '@angular/core';
 import { loadPluginCopy, onPluginCopy, pluginCopy, pluginEnglish, type PluginMessageKey } from './messages.js';
 import { providerName } from './providers.js';
 import { RULE_KEYS } from './password-rules.js';
@@ -276,4 +276,15 @@ export function errorMessage(error: unknown, t: BridgeTranslator, fallback: Brid
 		default:
 			return t(fallback);
 	}
+}
+
+/**
+ * A component's translator as a signal: its own `messages` (and language) on top of the app's, made again when they or
+ * the copy change. The Angular stand-in for bridge-svelte's `const t = $derived(translator(messages))`.
+ */
+export function useTranslator(messages: () => BridgeMessages | undefined, locale?: () => string | null | undefined): Signal<BridgeTranslator> {
+	return computed(() => {
+		copyVersion();
+		return translator(messages(), locale?.());
+	});
 }

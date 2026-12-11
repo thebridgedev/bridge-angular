@@ -1,0 +1,135 @@
+@if (heading() !== null) {<h3 class="bridge-team-section-title">{{ heading() ?? t()('profile.heading') }}</h3>}
+
+@let loaded = base();
+@if (loaded === null) {
+	@if (meState().error) {
+		<bridge-alert variant="error">{{ errorMessage(meState().error, t()) }}</bridge-alert>
+	} @else {
+		<div class="bridge-team-loading" data-bridge-my-profile-loading>
+			<bridge-spinner [size]="24" />
+			<span>{{ t()('profile.loading') }}</span>
+		</div>
+	}
+} @else {
+	<section class="bridge-profile-section" data-bridge-profile-details>
+		<h4 class="bridge-profile-section-title">{{ t()('profile.details') }}</h4>
+		@if (failure()) {<bridge-alert variant="error" data-bridge-profile-details-error>{{ failure() }}</bridge-alert>}
+		@if (saved() && !dirty()) {<bridge-alert variant="success" data-bridge-profile-saved>{{ t()('profile.saved') }}</bridge-alert>}
+		<form class="bridge-team-form" novalidate #formElement (submit)="$event.preventDefault(); save()">
+			@if (names()) {
+				<div class="bridge-team-form-row">
+					<div class="bridge-team-form-group">
+						<label for="bridge-profile-first-name">{{ t()('field.firstName') }}</label>
+						<input id="bridge-profile-first-name" type="text" autocomplete="given-name" [value]="form().firstName" (input)="setForm('firstName', $any($event.target).value)" [disabled]="saving()" />
+					</div>
+					<div class="bridge-team-form-group">
+						<label for="bridge-profile-last-name">{{ t()('field.lastName') }}</label>
+						<input id="bridge-profile-last-name" type="text" autocomplete="family-name" [value]="form().lastName" (input)="setForm('lastName', $any($event.target).value)" [disabled]="saving()" />
+					</div>
+				</div>
+			}
+			@if (phone()) {
+				@let phoneProblem = problems()[PHONE_KEY];
+				<div class="bridge-team-form-group">
+					<label for="bridge-profile-phone">{{ t()('field.phoneNumber') }}</label>
+					<input
+						id="bridge-profile-phone"
+						name="phoneNumber"
+						type="tel"
+						autocomplete="tel"
+						[value]="form().phoneNumber"
+						[disabled]="saving()"
+						[attr.aria-invalid]="phoneProblem === undefined ? null : 'true'"
+						[attr.aria-describedby]="phoneProblem === undefined ? null : 'bridge-profile-phone-problem'"
+						(input)="setForm('phoneNumber', $any($event.target).value); forget(PHONE_KEY)"
+					/>
+					@if (phoneProblem !== undefined) {
+						<p class="bridge-field-error" id="bridge-profile-phone-problem" role="alert" data-bridge-field-error="phoneNumber">{{ phoneProblem }}</p>
+					}
+				</div>
+			}
+			@for (field of fields(); track field.label) {
+				@let id = fieldId(field.label);
+				@let problem = problems()[field.label];
+				<div class="bridge-team-form-group" [attr.data-bridge-profile-field]="field.label" [attr.data-bridge-profile-field-editable]="field.editable !== false">
+					<label [attr.for]="id">{{ labelOf(field) }}</label>
+					@if (field.editable === false) {
+						<input [attr.id]="id" type="text" [value]="field.value ?? ''" readonly aria-readonly="true" />
+					} @else if (field.type === 'boolean') {
+						<select
+							[attr.id]="id"
+							class="bridge-input"
+							[disabled]="saving()"
+							[attr.aria-invalid]="problem === undefined ? null : 'true'"
+							[attr.aria-describedby]="problem === undefined ? null : id + '-problem'"
+							(change)="setField(field.label, $any($event.target).value); forget(field.label)"
+						>
+							<option value="" [selected]="valueOf(field.label) === ''"></option>
+							<option value="true" [selected]="valueOf(field.label) === 'true'">✓</option>
+							<option value="false" [selected]="valueOf(field.label) === 'false'">✗</option>
+						</select>
+					} @else if (field.type === 'number' || field.type === 'integer') {
+						<!-- Number fields take only numbers as typed, with the phone's number keypad, never type="number" (its spinner) (TBP-1085). -->
+						<input
+							[attr.id]="id"
+							[attr.name]="field.label"
+							type="text"
+							[attr.inputmode]="field.type === 'integer' ? 'numeric' : 'decimal'"
+							[bridgeNumbersOnly]="field.type === 'number' ? 'number' : 'integer'"
+							[attr.data-bridge-numbers-only]="field.type"
+							[value]="valueOf(field.label)"
+							[disabled]="saving()"
+							[attr.aria-invalid]="problem === undefined ? null : 'true'"
+							[attr.aria-describedby]="problem === undefined ? null : id + '-problem'"
+							(input)="setField(field.label, $any($event.target).value); forget(field.label)"
+						/>
+					} @else {
+						<input
+							[attr.id]="id"
+							[attr.name]="field.label"
+							[attr.type]="field.type === 'email' ? 'email' : field.type === 'phone' ? 'tel' : 'text'"
+							[attr.pattern]="field.type === 'regex' ? field.regex : null"
+							[value]="valueOf(field.label)"
+							[disabled]="saving()"
+							[attr.aria-invalid]="problem === undefined ? null : 'true'"
+							[attr.aria-describedby]="problem === undefined ? null : id + '-problem'"
+							(input)="setField(field.label, $any($event.target).value); forget(field.label)"
+						/>
+					}
+					@if (problem !== undefined) {
+						<p class="bridge-field-error" [attr.id]="id + '-problem'" role="alert" [attr.data-bridge-profile-field-error]="field.label">{{ problem }}</p>
+					}
+				</div>
+			}
+			<div class="bridge-team-form-group">
+				<label for="bridge-profile-language">{{ t()('profile.language') }}</label>
+				<select id="bridge-profile-language" class="bridge-input" [disabled]="saving()" data-bridge-profile-language (change)="setForm('language', $any($event.target).value)">
+					<option value="" [selected]="form().language === ''">{{ t()('profile.languageNone') }}</option>
+					@for (each of PROFILE_LANGUAGES; track each.code) {
+						<option [attr.value]="each.code" [attr.lang]="each.code" [selected]="form().language === each.code">{{ each.name }}</option>
+					}
+				</select>
+			</div>
+			<div class="bridge-team-form-actions">
+				<button type="submit" class="bridge-btn bridge-btn-primary" data-bridge-profile-save [disabled]="saving() || !dirty()">
+					@if (saving()) {<bridge-spinner [size]="16" /> {{ t()('profile.saving') }}} @else {{{ t()('profile.save') }}}
+				</button>
+			</div>
+		</form>
+	</section>
+
+	<bridge-email-settings [email]="loaded.email" [locale]="language()" [messages]="messages()" [onError]="onError()" [onChange]="refreshMe" />
+
+	@if (showSecurity()) {
+		<bridge-profile-security-settings [email]="loaded.email" [locale]="language()" [extra]="securityExtra()" [messages]="messages()" [onError]="onError()" />
+	}
+
+	<section class="bridge-profile-section bridge-profile-tools" data-bridge-profile-tools>
+		<h4 class="bridge-profile-section-title">{{ t()('tools.heading') }}</h4>
+		<bridge-connected-tools [heading]="null" [messages]="messages()" [onError]="onError()" />
+	</section>
+
+	@if (here() !== null) {
+		<bridge-leave-workspace [workspace]="here()!" [t]="t()" [onError]="onError()" />
+	}
+}

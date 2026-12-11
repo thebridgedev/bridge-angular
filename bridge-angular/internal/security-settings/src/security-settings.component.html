@@ -1,0 +1,120 @@
+@if (heading() !== null) {<h3>{{ heading() ?? t()('security.heading') }}</h3>}
+@if (failure()) {<bridge-alert variant="error" data-bridge-security-error>{{ failure() }}</bridge-alert>}
+@if (notice()) {<bridge-alert variant="info">{{ notice() }}</bridge-alert>}
+@if (!offered()) {
+	<p data-bridge-security-unavailable>{{ t()('security.notAvailable') }}</p>
+} @else if (status() === null) {
+	<bridge-spinner [size]="16" />
+} @else if (!status()!.available) {
+	<p data-bridge-security-unavailable>{{ t()('security.notAvailable') }}</p>
+} @else if (codes() !== null) {
+	<h4>{{ t()('recovery.heading') }}</h4>
+	<bridge-recovery-codes [codes]="codes()!" [t]="t()" [onDone]="codesDone" [doneLabel]="t()('action.done')" />
+} @else {
+	<!-- TBP-999: the status and its switch on one row, as the dashboard's settings put a setting and its control.
+	     TBP-1143: adding the first way turns it on and removing the last turns it off, so there is no separate switch while
+	     a way is set up. The switch stays only to stop email codes (nothing to remove), and to turn it on for a way set up
+	     before adding turned it on. -->
+	@let s = status()!;
+	@let noWay = !s.on && !s.setUp;
+	@let switchable = s.requiredIn !== 'all' && (s.self ? !s.setUp : s.setUp);
+	<!-- TBP-1164: the emailed code is the address's, not a way the person set up: beside an app or a phone it is a line,
+	     never a listed way with "Used first". -->
+	@let emailFallback = s.on && s.allowed.includes('email') && !has('email') && s.methods.length > 0;
+	<div class="bridge-security-row bridge-security-status-row">
+		<p [attr.data-bridge-security-status]="s.on ? 'on' : 'off'">
+			{{ s.on ? t()('security.statusOn') : noWay ? t()('security.statusOffAddWay') : t()('security.statusOff') }}
+			@if (s.requiredIn === 'all') {<span class="bridge-security-meta"> {{ t()('security.required') }}</span>}
+		</p>
+		@if (switchable) {
+			<button type="button" [class]="'bridge-btn ' + (s.self ? 'bridge-btn-secondary' : 'bridge-btn-primary')" [attr.data-bridge-security-turn]="s.self ? 'off' : 'on'" (click)="turn(!s.self)" [disabled]="busy()">
+				{{ s.self ? t()('security.turnOff') : t()('security.turnOn') }}
+			</button>
+		}
+	</div>
+	<p class="bridge-security-meta" data-bridge-security-strongest>{{ t()('security.strongest') }}</p>
+
+	<ul class="bridge-security-ways" [hidden]="noWay">
+		@for (way of noWay ? [] : s.methods; track way.method) {
+			<li [attr.data-bridge-security-way]="way.method">
+				<div>
+					<strong>{{ t()(WAY_KEYS[way.method]) }}</strong>
+					@if (way.phone) {<div class="bridge-security-meta">{{ way.phone }}</div>}
+					@if (way.email) {<div class="bridge-security-meta">{{ way.email }}</div>}
+				</div>
+				@if (way.first) {
+					<span class="bridge-security-badge" data-bridge-security-first>{{ t()('security.first') }}</span>
+				} @else {
+					<button type="button" class="bridge-btn bridge-btn-secondary" [attr.data-bridge-security-use-first]="way.method" (click)="useFirst(way.method)" [disabled]="busy()">{{ t()('security.useFirst') }}</button>
+				}
+				@if (way.method !== 'email') {
+					<button type="button" class="bridge-btn bridge-btn-secondary" [attr.data-bridge-security-remove]="way.method" (click)="remove($any(way.method))" [disabled]="busy()">{{ t()('security.remove') }}</button>
+				}
+			</li>
+		}
+	</ul>
+	@if (emailFallback) {
+		<p class="bridge-security-meta" data-bridge-security-email-fallback>{{ t()('security.emailFallback') }}</p>
+	}
+
+	@let now = adding();
+	@if (now?.kind === 'totp') {
+		<div class="bridge-security-add" data-bridge-security-adding="totp">
+			<p class="bridge-step-desc">{{ t()('secondStep.scanIntro') }}</p>
+			<bridge-qr-code [value]="$any(now).uri" [label]="t()('secondStep.qrLabel')" />
+			<span class="bridge-security-meta">{{ t()('secondStep.keyLabel') }}</span>
+			<code class="bridge-totp-key" data-bridge-totp-key>{{ $any(now).secret }}</code>
+			<form novalidate (submit)="confirm($event)">
+				<bridge-code-input id="security-totp-code" name="code" [label]="t()('field.authenticatorCode')" [(value)]="code" [disabled]="busy()" [invalid]="codeProblem() !== null || codeFailure() !== null" [describedBy]="codeProblem() || codeFailure() ? 'security-totp-code-problem' : undefined" [error]="codeFailure()" [onComplete]="completed" />
+				<bridge-field-error id="security-totp-code-problem" field="code" [message]="codeProblem() ?? codeFailure()" [attr.data-bridge-security-code-error]="codeFailure() ? '' : null" />
+				<button type="submit" class="bridge-btn bridge-btn-primary" [disabled]="busy()">@if (busy()) {<bridge-spinner [size]="16" />} {{ t()('security.confirm') }}</button>
+				<button type="button" class="bridge-btn bridge-btn-secondary" (click)="adding.set(null); codeFailure.set(null)" [disabled]="busy()">{{ t()('security.cancel') }}</button>
+			</form>
+		</div>
+	} @else if (now?.kind === 'phone') {
+		<div class="bridge-security-add" data-bridge-security-adding="phone">
+			<p class="bridge-step-desc">{{ $any(now).sent ? t()('secondStep.codeSent', { phone: $any(now).phone }) : t()('secondStep.notSent') }}</p>
+			<form novalidate (submit)="confirm($event)">
+				<bridge-code-input id="security-sms-code" name="code" [label]="t()('field.code')" [(value)]="code" [disabled]="busy()" [invalid]="codeProblem() !== null || codeFailure() !== null" [describedBy]="codeProblem() || codeFailure() ? 'security-sms-code-problem' : undefined" [error]="codeFailure()" [onComplete]="completed" />
+				<bridge-field-error id="security-sms-code-problem" field="code" [message]="codeProblem() ?? codeFailure()" [attr.data-bridge-security-code-error]="codeFailure() ? '' : null" />
+				<button type="submit" class="bridge-btn bridge-btn-primary" [disabled]="busy()">@if (busy()) {<bridge-spinner [size]="16" />} {{ t()('security.confirm') }}</button>
+				<button type="button" class="bridge-btn bridge-btn-secondary" (click)="adding.set(null); codeFailure.set(null)" [disabled]="busy()">{{ t()('security.cancel') }}</button>
+			</form>
+		</div>
+	} @else {
+		<div class="bridge-security-actions">
+			@if (s.allowed.includes('totp') && !has('totp')) {
+				<button type="button" class="bridge-btn bridge-btn-primary" data-bridge-security-add="totp" (click)="startTotp()" [disabled]="busy()">{{ t()('security.addTotp') }}</button>
+			}
+			@if (s.allowed.includes('sms') && !has('sms')) {
+				<form novalidate (submit)="sendPhone($event)" class="bridge-security-phone" data-bridge-security-add="sms">
+					<div class="bridge-form-group">
+						<label for="security-phone">{{ t()('field.phone') }}</label>
+						<bridge-phone-input id="security-phone" name="phone" [(value)]="phone" [(invalid)]="phoneInvalid" [disabled]="busy()" [problem]="phoneProblem()" [messages]="messages()" />
+					</div>
+					<button type="submit" class="bridge-btn bridge-btn-secondary" [disabled]="busy()">@if (phoneSending()) {<bridge-spinner [size]="16" />} {{ t()('security.addPhone') }}</button>
+				</form>
+			}
+			@if (noWay && s.allowed.includes('email')) {
+				<button type="button" class="bridge-btn bridge-btn-secondary" data-bridge-security-add="email" (click)="turn(true)" [disabled]="busy()">{{ t()('security.useEmail') }}</button>
+			}
+		</div>
+	}
+
+	@if (s.setUp) {
+		<div class="bridge-security-row" data-bridge-security-recovery>
+			<span>{{ t()('security.codesLeft', { count: s.recoveryCodesLeft }) }}</span>
+			<button type="button" class="bridge-btn bridge-btn-secondary" data-bridge-security-new-codes (click)="renew()" [disabled]="busy()">{{ t()('security.newCodes') }}</button>
+		</div>
+	}
+	@if (s.rememberedDevices > 0) {
+		<div class="bridge-security-row" data-bridge-security-devices>
+			<span>{{ t()('security.devices', { count: s.rememberedDevices }) }}</span>
+			<button type="button" class="bridge-btn bridge-btn-secondary" data-bridge-security-forget (click)="forget()" [disabled]="busy()">{{ t()('security.forgetDevices') }}</button>
+		</div>
+	}
+}
+
+@if (showPassword() ?? passwords()) {
+	<bridge-change-password [messages]="messages()" [onError]="onError()" />
+}

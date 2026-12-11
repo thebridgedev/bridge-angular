@@ -39,7 +39,6 @@ export * from './profile.js';
 export * from './provide.js';
 export * from './provider-buttons.js';
 export * from './providers.js';
-export * from './qr.js';
 export * from './quota-copy.js';
 export * from './quota.js';
 export * from './recheck.js';

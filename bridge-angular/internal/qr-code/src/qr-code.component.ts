@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
-import { encodeQr, qrPath } from '@nebulr-group/bridge-angular/internal/core';
+import { encodeQr, qrPath } from './qr';
 
 /**
  * A QR code, drawn in the page from `value` (such as an authenticator app's `otpauth://` address): nothing is sent

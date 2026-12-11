@@ -61,11 +61,11 @@ import { BridgeBootstrap } from '@nebulr-group/bridge-angular';
 export class App {}
 ```
 
-And the stylesheet, in `angular.json` (`"styles": ["@nebulr-group/bridge-angular/styles.css", "src/styles.css"]`) or in your `styles.css` (`@import '@nebulr-group/bridge-angular/styles.css';`).
+There is no stylesheet to add: `provideBridge` adds Bridge's (in `@layer bridge`, so your CSS wins) before the first render. `styles: false` leaves it out.
 
 In your app's settings in Bridge, add your app's address as a browser address and `https://<your app>/auth` as its email-links address.
 
-The sign-in pages, the billing pages and the screens' words in each language load when first needed, in chunks of their own, so a new app's first bundle stays under Angular's default size budget.
+The sign-in pages, the billing pages, the stylesheet and the screens' words in each language load when first needed, in chunks of their own, so a new app's first bundle stays under Angular's default size budget (about 475 kB on Angular 21). The pages and their parts are imported from `@nebulr-group/bridge-angular/auth`, `/profile`, `/billing` and `/team`; the main entry has what an app shows on every page.
 
 ### On your server
 
@@ -73,7 +73,7 @@ This package runs in the browser and has no server side, so it takes no app key.
 
 ## What it gives you
 
-Components are standalone, with the bridge-svelte name as the class and `bridge-<name>` as the element (`SignInForm` is `<bridge-sign-in-form>`). Their inputs have bridge-svelte's prop names; callbacks (`onError`, `onDone`, …) are inputs that take a function; a snippet prop takes an `<ng-template>`; a two-way prop is a model (`[(value)]`).
+Components are standalone, with the bridge-svelte name as the class (the pages and their parts import from `/auth`, `/profile`, `/billing` or `/team`; the rest from the main entry) and `bridge-<name>` as the element (`SignInForm` is `<bridge-sign-in-form>`). Their inputs have bridge-svelte's prop names; callbacks (`onError`, `onDone`, …) are inputs that take a function; a snippet prop takes an `<ng-template>`; a two-way prop is a model (`[(value)]`).
 
 | Area | Pieces |
 |---|---|

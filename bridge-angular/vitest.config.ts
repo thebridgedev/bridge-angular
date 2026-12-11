@@ -13,6 +13,7 @@ export default defineConfig({
 	resolve: {
 		alias: [
 			{ find: /^@nebulr-group\/bridge-angular\/internal\/([^/]+)$/, replacement: here('./internal/$1/src/index.ts') },
+			{ find: /^@nebulr-group\/bridge-angular\/(auth|profile|billing|team)$/, replacement: here('./$1/src/index.ts') },
 			{ find: /^@nebulr-group\/bridge-angular$/, replacement: here('./src/public-api.ts') },
 		],
 	},

@@ -40,6 +40,12 @@ export interface BridgeConfig {
 	 * read from it. Angular reads it from the environment file (`environment.bridgeIssuer`); pass it here.
 	 */
 	readonly issuer?: string;
+	/**
+	 * Add Bridge's stylesheet to the page (Angular only: bridge-svelte's apps import `styles.css`). Loaded after the app's
+	 * first bundle, before the first render. `false` for headless use, where the app styles everything itself.
+	 * @default true
+	 */
+	readonly styles?: boolean;
 	/** Route rules, first match wins. */
 	readonly rules?: readonly RouteRule[];
 	/** Whether a route no rule matches needs a signed-in person. @default 'protected' */

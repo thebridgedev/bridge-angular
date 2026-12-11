@@ -1,8 +1,6 @@
 import { NgComponentOutlet } from '@angular/common';
-import { ChangeDetectionStrategy, Component, computed, input, type Type } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, input, signal, type Type } from '@angular/core';
 import { bridgeConfig, canManageBilling, clearNotice, closeUpgrade, notice, recheckRequest, upgradeRequest } from '@nebulr-group/bridge-angular/internal/core';
-import { RecheckDialog } from '@nebulr-group/bridge-angular/internal/recheck-dialog';
-import { UpgradeDialog } from '@nebulr-group/bridge-angular/internal/upgrade-dialog';
 import { WorkspaceDeletionNotice } from '@nebulr-group/bridge-angular/internal/workspace-deletion-notice';
 
 /**
@@ -21,7 +19,7 @@ import { WorkspaceDeletionNotice } from '@nebulr-group/bridge-angular/internal/w
 @Component({
 	selector: 'bridge-bootstrap',
 	changeDetection: ChangeDetectionStrategy.OnPush,
-	imports: [NgComponentOutlet, RecheckDialog, UpgradeDialog, WorkspaceDeletionNotice],
+	imports: [NgComponentOutlet, WorkspaceDeletionNotice],
 	template: `
 		@if (deletionNotice()) {
 			<bridge-workspace-deletion-notice />
@@ -30,10 +28,8 @@ import { WorkspaceDeletionNotice } from '@nebulr-group/bridge-angular/internal/w
 		<ng-content />
 
 		@if (dialogOn() && upgrade(); as request) {
-			@if (customDialog(); as dialog) {
+			@if (customDialog() ?? upgradeDialog(); as dialog) {
 				<ng-container *ngComponentOutlet="dialog; inputs: { request, upgradeHref: upgradeHref(), canUpgrade: mayUpgrade(), onclose: close }" />
-			} @else {
-				<bridge-upgrade-dialog [request]="request" [upgradeHref]="upgradeHref()" [canUpgrade]="mayUpgrade()" [onclose]="close" />
 			}
 		}
 
@@ -48,7 +44,9 @@ import { WorkspaceDeletionNotice } from '@nebulr-group/bridge-angular/internal/w
 		}
 
 		@if (recheck(); as asking) {
-			<bridge-recheck-dialog [onconfirm]="asking.confirmed" [oncancel]="asking.cancelled" />
+			@if (recheckDialog(); as dialog) {
+				<ng-container *ngComponentOutlet="dialog; inputs: { onconfirm: asking.confirmed, oncancel: asking.cancelled }" />
+			}
 		}
 	`,
 })
@@ -66,6 +64,24 @@ export class BridgeBootstrap {
 		const chosen = bridgeConfig()?.upgradeDialog;
 		return typeof chosen === 'function' ? chosen : null;
 	});
+	/**
+	 * Bridge's two dialogs load the first time one opens, so they are not in the app's first bundle (Angular's 500 kB
+	 * budget); they are bridge-svelte's UpgradeDialog and RecheckDialog.
+	 */
+	protected readonly upgradeDialog = signal<Type<unknown> | null>(null);
+	protected readonly recheckDialog = signal<Type<unknown> | null>(null);
+
+	constructor() {
+		effect(() => {
+			if (this.upgrade() === null || this.customDialog() !== null || this.upgradeDialog() !== null) return;
+			void import('@nebulr-group/bridge-angular/internal/upgrade-dialog').then((m) => this.upgradeDialog.set(m.UpgradeDialog));
+		});
+		effect(() => {
+			if (this.recheck() === null || this.recheckDialog() !== null) return;
+			void import('@nebulr-group/bridge-angular/internal/recheck-dialog').then((m) => this.recheckDialog.set(m.RecheckDialog));
+		});
+	}
+
 	protected readonly dialogOn = computed(() => bridgeConfig()?.upgradeDialog !== false);
 	protected readonly upgradeHref = computed(() => {
 		const config = bridgeConfig();

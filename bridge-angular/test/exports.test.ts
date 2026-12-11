@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import * as bridge from '../src/public-api';
+import * as main from '../src/public-api';
+import * as auth from '../auth/src/index';
+import * as billing from '../billing/src/index';
+import * as profile from '../profile/src/index';
+import * as team from '../team/src/index';
 import { libFile } from './files';
 import { TABLE_TYPES, TABLE_VALUES } from './naming-table';
 
@@ -17,6 +21,9 @@ const NEWER_THAN_TABLE = ['CurrentUsage', 'DeviceSignIn', 'NextInvoice', 'Profil
 /** SvelteKit's load types. */
 const SVELTEKIT_ONLY_TYPES = ['BridgeLayoutData', 'BridgeLoadEvent'];
 
+/** The main entry and the four area entries (`/auth`, `/profile`, `/billing`, `/team`): together, bridge-svelte's main entry. */
+const ENTRIES = { main, auth, billing, profile, team };
+const bridge = Object.assign({}, ...Object.values(ENTRIES)) as Record<string, unknown>;
 const values = Object.keys(bridge).sort();
 
 describe('the public names are the naming table\'s (TBP-840)', () => {
@@ -35,7 +42,7 @@ describe('the public names are the naming table\'s (TBP-840)', () => {
 	});
 
 	it('every type in the table is exported by name', () => {
-		const source = `${libFile('src/setup.ts')}\n${libFile('src/components.ts')}`;
+		const source = ['src/setup.ts', 'src/components.ts', 'auth/src/index.ts', 'billing/src/index.ts', 'profile/src/index.ts', 'team/src/index.ts'].map(libFile).join('\n');
 		const missing = TABLE_TYPES.filter((name) => !SVELTEKIT_ONLY_TYPES.includes(name) && !new RegExp(`\\b${name}\\b`).test(source));
 		expect(missing).toEqual([]);
 	});
@@ -44,5 +51,13 @@ describe('the public names are the naming table\'s (TBP-840)', () => {
 		expect(bridge.BridgeBillingNotice).toBe(bridge.BillingNotice);
 		expect(bridge.BridgeQuotaBanner).toBe(bridge.QuotaBanner);
 		expect(bridge.BridgeUpgradeDialog).toBe(bridge.UpgradeDialog);
+	});
+
+	it('no name is in two entries', () => {
+		const seen = new Map<string, string>();
+		for (const [entry, exports] of Object.entries(ENTRIES)) for (const name of Object.keys(exports)) {
+			expect(seen.get(name), `${name} in ${entry}`).toBeUndefined();
+			seen.set(name, entry);
+		}
 	});
 });

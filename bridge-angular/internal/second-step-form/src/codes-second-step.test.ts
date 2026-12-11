@@ -6,7 +6,7 @@ import { componentSource } from '../../../test/source';
 import { codeDigits, countdown, recoveryCodesText } from '../../core/src/code-input';
 import { codeErrorMessage, codeSpent } from '../../core/src/code-errors';
 import { errorMessage, translator } from '../../core/src/i18n';
-import { encodeQr, qrPath } from '../../core/src/qr';
+import { encodeQr, qrPath } from '../../qr-code/src/qr';
 import { CodeInput } from '@nebulr-group/bridge-angular/internal/code-input';
 import { QrCode } from '@nebulr-group/bridge-angular/internal/qr-code';
 import { RecoveryCodes } from '@nebulr-group/bridge-angular/internal/recovery-codes';

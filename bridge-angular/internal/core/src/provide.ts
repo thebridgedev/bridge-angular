@@ -17,8 +17,8 @@
  * the guard on every navigation, and again when the session or the flags change (a sign-out in another tab, a workspace
  * switch, a flag turned off).
  */
-import { isPlatformBrowser } from '@angular/common';
-import { DestroyRef, PLATFORM_ID, inject, makeEnvironmentProviders, provideAppInitializer, type EnvironmentProviders } from '@angular/core';
+import { DOCUMENT, isPlatformBrowser } from '@angular/common';
+import { CSP_NONCE, DestroyRef, PLATFORM_ID, inject, makeEnvironmentProviders, provideAppInitializer, type EnvironmentProviders } from '@angular/core';
 import { NavigationCancel, NavigationEnd, NavigationError, NavigationSkipped, NavigationStart, Router, type CanActivateFn, type Route, type Routes, type UrlTree } from '@angular/router';
 import { readEmailLink, readReturnTo, withReturnTo, type Bridge } from '@nebulr-group/bridge-auth-core';
 import { signInPageHeld as leakOfferHeld } from './sign-in-hold.js';
@@ -231,6 +231,23 @@ function watchSession(router: Router, client: Bridge, destroyRef: DestroyRef): v
  * Sets up Bridge for the app: the client (in the browser), the route guard by `rules`, and the copy in the app's
  * language. The only setting most apps need is `issuer`.
  */
+/**
+ * Adds Bridge's stylesheet (bridge-svelte's styles.css, every rule in `@layer bridge`, so the app's own CSS wins) to the
+ * page once. It is loaded here, after the app's first bundle, so it does not count against the app's initial budget and
+ * the app needs no stylesheet entry. An app that also lists `@nebulr-group/bridge-angular/styles.css` gets the same rules.
+ */
+export async function addStyles(document: Document, nonce: string | null): Promise<void> {
+	if (document.head.querySelector('style[data-bridge-styles]') !== null) return;
+	const { BRIDGE_STYLES } = await import('@nebulr-group/bridge-angular/internal/styles');
+	if (document.head.querySelector('style[data-bridge-styles]') !== null) return;
+	const style = document.createElement('style');
+	style.setAttribute('data-bridge-styles', '');
+	if (nonce !== null) style.setAttribute('nonce', nonce);
+	style.textContent = BRIDGE_STYLES;
+	// First in the head, so the app's own stylesheets come after it.
+	document.head.insertBefore(style, document.head.firstChild);
+}
+
 export function provideBridge(config: BridgeConfig = {}): EnvironmentProviders {
 	return makeEnvironmentProviders([
 		provideAppInitializer(() => {
@@ -247,8 +264,9 @@ export function provideBridge(config: BridgeConfig = {}): EnvironmentProviders {
 			destroyRef.onDestroy(() => {
 				started = null;
 			});
-			// The screens' copy (English and the app's language) arrives before the app shows: it is not in the first bundle.
-			return loadAppCopy();
+			// The screens' copy (English and the app's language) and the stylesheet arrive before the app shows: neither is in
+			// the app's first bundle.
+			return Promise.all([loadAppCopy(), config.styles === false ? undefined : addStyles(inject(DOCUMENT), inject(CSP_NONCE, { optional: true }))]).then(() => undefined);
 		}),
 	]);
 }

@@ -49,8 +49,6 @@ export type { PluginMessageKey } from '@nebulr-group/bridge-angular/internal/cor
 
 // The few auth-core names app code needs to use this package
 export { BridgeError, codeRefusal, emailConfirmationOf, isBridgeError, isPasswordExpired, managedByProvider, needsRecheck, STANDARD_FLAGS, USER_LANGUAGES } from '@nebulr-group/bridge-auth-core';
-export { encodeQr, qrPath } from '@nebulr-group/bridge-angular/internal/core';
-export type { QrCode as QrMatrix, QrLevel } from '@nebulr-group/bridge-angular/internal/core';
 export type { BillingGateState, Bridge, BridgeErrorKind, EmailCodeStep, Me, MyLogin, PendingEmailChange, ProfileField, QuotaSnapshot, RecheckMethod, SecondStepMethod, SecurityStatus, SessionState, SessionUser, SessionWorkspace, UserLanguage } from '@nebulr-group/bridge-auth-core';
 
 // The billing sections' data, under auth-core's names

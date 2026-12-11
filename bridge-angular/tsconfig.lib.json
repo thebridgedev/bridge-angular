@@ -21,7 +21,8 @@
     "types": [],
     "paths": {
       "@nebulr-group/bridge-angular": ["./src/public-api.ts"],
-      "@nebulr-group/bridge-angular/internal/*": ["./internal/*/src/index.ts"]
+      "@nebulr-group/bridge-angular/internal/*": ["./internal/*/src/index.ts"],
+      "@nebulr-group/bridge-angular/*": ["./*/src/index.ts"]
     }
   },
   "angularCompilerOptions": {

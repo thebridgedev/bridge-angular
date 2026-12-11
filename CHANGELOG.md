@@ -2,6 +2,19 @@
 
 ## [Unreleased]
 
+On `@nebulr-group/bridge-auth-core` 1.0.0-alpha.37 (was 1.0.0-alpha.35): the server sign-in session (TBP-1320). Caught up with `@nebulr-group/bridge-svelte`'s server sign-in session (TBP-1318).
+
+### Added
+
+- **Pages rendered on the server know who is signed in: the server sign-in session (TBP-1319).** `@nebulr-group/bridge-angular/server` has `bridgeSession(options)`, an Express middleware that goes before Angular's handler in `server.ts`. It answers the session routes under `/auth/session` (`start`, `callback`, `token`, `workspace`, `sign-out`), opens the session on every request (renewing the access token, checking it against the revocation list, writing the two HttpOnly cookies, also on a redirect), puts the access token on the request as an ordinary bearer, and gives Angular who is signed in through the request context: `angularApp.handle(req, { bridge: res.locals.bridge })`. Its options are auth-core's server options; the issuer, the app key and the session secret default to `BRIDGE_ISSUER`, `BRIDGE_APP_KEY` and `BRIDGE_SESSION_SECRET`. A write known only by the cookies from another origin is refused `403 cross-site`.
+- While a page renders on the server, the route rules run there (`locked`: a signed-out visitor to a protected page gets a `302` to `/auth/sign-in` before any HTML, a forbidden page a `403`), `featureFlag` rules read the caller's flags on the server, and the render's `HttpClient` calls to the app's own origin carry the session's bearer (never to another origin, never over an `Authorization` the call has). The page gets who is signed in through `TransferState`, never a token.
+- `provideBridge({ serverSession })`: the page takes 5-minute access tokens from the app's server (`true`, or the server's `session.base`). On by default after a page rendered on the server with the session. In session mode the sign-in and sign-up pages start each sign-in on the server (one start per view of the page) and sign in on its request with the app's own forms, or on Bridge's hosted page when the app's setting at Bridge or the `hosted` option says so. "Sign in with your phone" is not offered there.
+- Signing in with the app's own forms on the server's request needs Bridge's support for it (TBP-1315): an app that turned Bridge's hosted page off needs TBP-1315 for that, and until then chooses the hosted page.
+
+### Changed
+
+- **An app that renders pages on the server now needs the server sign-in session (Q5).** Session mode is the default once `@nebulr-group/bridge-angular/server` is used. A page rendered on the server (`RenderMode.Server`) without `bridgeSession()` and the request context now fails with a message that says what to add (before, the package did nothing on the server and the browser's first navigation ran the route guard). Prerendered and client-rendered routes (`RenderMode.Prerender`, `RenderMode.Client`) are unchanged. Without `BRIDGE_SESSION_SECRET` (and without the app key) `bridgeSession()` refuses to start, never while `ng build` loads `server.ts`. The secret is the app's own (at least 32 characters, separate from the app key, a list to rotate it). Register `https://<your app>/auth/session/callback` as a sign-in return.
+
 ## [1.0.0-alpha.1] - 2026-12-11
 
 The first Angular package of the 1.0 line (TBP-1191), and its first 1.0 release: 1.0.0-alpha.0 was tagged but never published (the repository had no publish workflow for the 1.0 line). Caught up with `@nebulr-group/bridge-svelte` 1.0.0-alpha.43. On `@nebulr-group/bridge-auth-core` 1.0.0-alpha.35 (pinned exactly; its change from alpha.34 is server-side only).
@@ -26,5 +39,5 @@ The Angular-only names (`provideBridge`, the `bridge-<name>` elements, `BridgeSi
 
 ### Not in this package
 
-- No server side (bridge-svelte's `/server` entry): use a backend package.
+- No server side (bridge-svelte's `/server` entry): use a backend package. (Since the Unreleased version: `@nebulr-group/bridge-angular/server`, the server sign-in session.)
 - `frame` and `heading` of `BridgeAuthRoutes` and `BridgeBillingRoutes`: a route cannot take a template. To own a page, put your own route for it before Bridge's.

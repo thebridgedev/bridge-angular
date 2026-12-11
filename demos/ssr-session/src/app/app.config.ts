@@ -13,6 +13,6 @@ export const appConfig: ApplicationConfig = {
 		provideRouter(routes),
 		provideClientHydration(withEventReplay()),
 		provideHttpClient(withFetch()),
-		provideBridge({ issuer: environment.bridgeIssuer, rules: [{ match: '/', public: true }] }),
+		provideBridge({ issuer: environment.bridgeIssuer, rules: [{ match: '/', public: true }], ...(environment.hosted ? { hosted: {} } : {}) }),
 	],
 };

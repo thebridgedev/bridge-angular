@@ -85,6 +85,14 @@ export function isOwnOrigin(url: string, origin: string): boolean {
 	}
 }
 
+/**
+ * Whether Angular's build is loading the server (to find its routes, or to prerender): the CLI loads the server's code
+ * from memory under `.angular/prerender-root/`, so this module's own address says so. A running server never is.
+ */
+export function buildingAt(url: string): boolean {
+	return /[/\\]\.angular[/\\]prerender-root[/\\]/.test(decodeURIComponent(url));
+}
+
 /** Why a page renders on the server without the session, and the fix (Q5: session mode is the default with SSR). */
 export const NO_SERVER_SESSION =
 	"[bridge] This page renders on the server, so the server signs people in (server session mode). In server.ts, add " +

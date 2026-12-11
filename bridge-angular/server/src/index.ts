@@ -24,7 +24,8 @@
  */
 import type { SessionState } from '@nebulr-group/bridge-auth-core';
 import { BridgeRefusal, createBridgeServer, type Actor, type BridgeServer, type BridgeServerOptions, type ServerSessionOptions } from '@nebulr-group/bridge-auth-core/server';
-import { SERVER_PART, VERSION, type RequestBridge, type ServerFlagReader } from '@nebulr-group/bridge-angular/internal/core';
+import type { RequestBridge, ServerFlagReader } from '@nebulr-group/bridge-angular/internal/core';
+import { buildingAt, SERVER_PART, VERSION } from './shared';
 
 /** The parts of Node's (and Express's) request the middleware reads. */
 interface NodeRequest {
@@ -73,6 +74,9 @@ const NO_FLAGS: ServerFlagReader = { enabled: () => false };
  * secret, with a `[bridge] …` message: a server that could seal no cookie never runs quietly.
  */
 export function bridgeSession(options: SessionOptions = {}): (req: NodeRequest, res: NodeResponse, next: (error?: unknown) => void) => Promise<void> {
+	// `ng build` loads server.ts to find the app's routes, without the server's secrets: nothing is checked or made then,
+	// and no request is answered (a prerendered page has no request, and no session).
+	if (building()) return async (_req, _res, next) => next();
 	const issuer = options.issuer ?? env('BRIDGE_ISSUER');
 	if (typeof issuer !== 'string' || issuer.trim() === '') {
 		throw new Error("[bridge] bridgeSession has no issuer. Pass `issuer`, or set BRIDGE_ISSUER in the server's environment: the issuer from your app's settings in Bridge.");
@@ -125,7 +129,8 @@ export function bridgeSession(options: SessionOptions = {}): (req: NodeRequest, 
 			// The render's own calls carry the bearer only while someone is signed in.
 			const authorization = actor !== null && actor.kind === 'person' ? resolved?.authorization ?? null : null;
 			let flags: Promise<ServerFlagReader> | null = null;
-			const bridge: RequestBridge = {
+			// The same key as the app's side reads (`Symbol.for`), typed there.
+			const bridge = {
 				session: sessionStateOf(actor, authorization, resolved !== null && actor === null),
 				[SERVER_PART]: {
 					authorization,
@@ -137,7 +142,7 @@ export function bridgeSession(options: SessionOptions = {}): (req: NodeRequest, 
 							.then((set): ServerFlagReader => ({ enabled: (key: string) => set.enabled(key) }))
 							.catch(() => NO_FLAGS)),
 				},
-			};
+			} as unknown as RequestBridge;
 			res.locals ??= {};
 			res.locals['bridge'] = bridge;
 			next();
@@ -145,6 +150,15 @@ export function bridgeSession(options: SessionOptions = {}): (req: NodeRequest, 
 			next(error);
 		}
 	};
+}
+
+/** Whether Angular's build is loading this server (see buildingAt). */
+function building(): boolean {
+	try {
+		return buildingAt(import.meta.url);
+	} catch {
+		return false;
+	}
 }
 
 /** The app's public origin: `session.origin`, else the request's own (Express's `req.protocol` follows `trust proxy`). */

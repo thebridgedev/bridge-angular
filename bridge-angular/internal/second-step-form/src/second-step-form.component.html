@@ -1,0 +1,127 @@
+@if (recovery(); as recoveryShown) {
+	<bridge-auth-form-wrapper [heading]="t()('recovery.heading')" [class]="klass()" [attr.style]="styleText()" data-bridge-sign-in-step="recovery-codes">
+		<bridge-recovery-codes [codes]="recoveryShown.codes" [t]="t()" [onDone]="savedRecoveryFn" />
+	</bridge-auth-form-wrapper>
+} @else if (backup(); as backupShown) {
+	<bridge-auth-form-wrapper [heading]="t()('secondStep.backupHeading')" [class]="klass()" [attr.style]="styleText()" data-bridge-sign-in-step="backup-code">
+		<p class="bridge-step-desc">{{ t()('secondStep.backupIntro') }}</p>
+		<div class="bridge-backup-code" data-bridge-backup-code>{{ backupShown.code }}</div>
+		<button type="button" class="bridge-btn bridge-btn-primary" (click)="savedBackup()">{{ t()('secondStep.continue') }}</button>
+	</bridge-auth-form-wrapper>
+} @else if (settingUp(); as setup) {
+	<bridge-auth-form-wrapper [heading]="setup.methods.includes('totp') && view() !== 'phone' ? t()('secondStep.chooseSetup') : t()('secondStep.setupHeading')" [class]="klass()" [attr.style]="styleText()" data-bridge-sign-in-step="second-step" data-bridge-second-step="second_step_setup">
+		@if (failure()) {<bridge-alert variant="error">{{ failure() }}</bridge-alert>}
+		@if (setup.methods.includes('totp') && view() !== 'phone') {
+			<p class="bridge-step-desc">{{ t()('secondStep.chooseSetupIntro') }}</p>
+			<button type="button" class="bridge-btn bridge-btn-primary" data-bridge-second-step-setup="totp" (click)="setUpTotp()" [disabled]="loading()">
+				@if (loading()) {<bridge-spinner [size]="16" />} {{ t()('secondStep.setupTotp') }}
+			</button>
+			@if (setup.methods.includes('sms')) {
+				<button type="button" class="bridge-btn bridge-btn-secondary" data-bridge-second-step-setup="sms" (click)="view.set('phone')" [disabled]="loading()">{{ t()('secondStep.setupPhone') }}</button>
+			}
+		} @else {
+			<p class="bridge-step-desc">{{ t()('secondStep.setupIntro') }}</p>
+			<form novalidate (submit)="submitPhone($event)">
+				<div class="bridge-form-group">
+					<label for="second-step-phone">{{ t()('field.phone') }}</label>
+					<bridge-phone-input [id]="'second-step-phone'" [name]="'phone'" [(value)]="phone" [(invalid)]="phoneInvalid" [disabled]="loading()" [problem]="phoneProblem()" [messages]="messages()" />
+				</div>
+				<button type="submit" class="bridge-btn bridge-btn-primary" [disabled]="loading()">
+					@if (loading()) {<bridge-spinner [size]="16" />} {{ t()('secondStep.sendCode') }}
+				</button>
+			</form>
+			@if (setup.methods.includes('totp')) {
+				<div class="bridge-forgot-row"><button type="button" class="bridge-link" (click)="view.set('code')" [disabled]="loading()">{{ t()('secondStep.anotherWay') }}</button></div>
+			}
+		}
+	</bridge-auth-form-wrapper>
+} @else if (asking(); as ask) {
+	<bridge-auth-form-wrapper [heading]="ask.setup ? t()('secondStep.scanHeading') : t()('secondStep.heading')" [class]="klass()" [attr.style]="styleText()" data-bridge-sign-in-step="second-step" data-bridge-second-step="second_step" [attr.data-bridge-second-step-method]="ask.method">
+		<!-- TBP-1142: where a code or recovery code is typed, its refusal is said right under the field instead. -->
+		@if (failure() && view() === 'ways') {<bridge-alert variant="error" id="second-step-error" data-bridge-second-step-error>{{ failure() }}</bridge-alert>}
+		@if (view() === 'ways') {
+			<p class="bridge-step-desc">{{ t()('secondStep.anotherWay') }}</p>
+			<div class="bridge-ways" data-bridge-second-step-ways>
+				@for (way of otherWays(); track way) {
+					<button type="button" class="bridge-btn bridge-btn-secondary" [attr.data-bridge-second-step-way]="way" (click)="chooseWay(way)" [disabled]="loading()">{{ t()(WAY_KEYS[way]) }}</button>
+				}
+				@if (ask.recovery && !legacyText()) {
+					<button type="button" class="bridge-btn bridge-btn-secondary" data-bridge-second-step-way="recovery" (click)="showRecovery()" [disabled]="loading()">{{ t()('secondStep.way.recovery') }}</button>
+				}
+			</div>
+			<div class="bridge-forgot-row"><button type="button" class="bridge-link" (click)="view.set('code')" [disabled]="loading()">{{ t()('action.back') }}</button></div>
+		} @else if (view() === 'recovery') {
+			<p class="bridge-step-desc">{{ t()('secondStep.recoveryIntro') }}</p>
+			<form novalidate (submit)="submitRecovery($event)">
+				<div class="bridge-form-group">
+					<label for="second-step-recovery">{{ t()('field.recoveryCode') }}</label>
+					<input id="second-step-recovery" name="recovery" type="text" autocomplete="off" spellcheck="false" required [value]="recoveryInput()" (input)="recoveryInput.set(valueOf($event))" [disabled]="loading()" [attr.aria-invalid]="recoveryProblem() ? 'true' : null" [attr.aria-describedby]="recoveryProblem() ? 'second-step-recovery-problem' : null" />
+					<bridge-field-error id="second-step-recovery-problem" field="recovery" [message]="recoveryProblem()" />
+					@if (!recoveryProblem()) {<bridge-field-error id="second-step-error" field="recovery" [message]="failure()" [attr.data-bridge-second-step-error]="failure() ? '' : null" />}
+				</div>
+				@if (ask.rememberDays > 0) {
+					<label class="bridge-check"><input type="checkbox" [checked]="remember()" (change)="remember.set(checkedOf($event))" data-bridge-remember-device /> {{ t()('secondStep.remember', { days: ask.rememberDays }) }}</label>
+				}
+				<button type="submit" class="bridge-btn bridge-btn-primary" [disabled]="loading()">
+					@if (loading()) {<bridge-spinner [size]="16" />} {{ t()('secondStep.continue') }}
+				</button>
+			</form>
+			<div class="bridge-forgot-row"><button type="button" class="bridge-link" (click)="view.set('ways')" [disabled]="loading()">{{ t()('secondStep.anotherWay') }}</button></div>
+		} @else if (view() === 'backup') {
+			<form novalidate (submit)="submitBackup($event)">
+				<div class="bridge-form-group">
+					<label for="second-step-backup">{{ t()('field.backupCode') }}</label>
+					<input id="second-step-backup" name="backup" type="text" autocomplete="off" required [value]="backupInput()" (input)="backupInput.set(valueOf($event))" [disabled]="loading()" [attr.aria-invalid]="backupProblem() ? 'true' : null" [attr.aria-describedby]="backupProblem() ? 'second-step-backup-problem' : null" />
+					<bridge-field-error id="second-step-backup-problem" field="backup" [message]="backupProblem()" />
+					@if (!backupProblem()) {<bridge-field-error id="second-step-error" field="backup" [message]="failure()" [attr.data-bridge-second-step-error]="failure() ? '' : null" />}
+				</div>
+				<button type="submit" class="bridge-btn bridge-btn-primary" [disabled]="loading()">
+					@if (loading()) {<bridge-spinner [size]="16" />} {{ t()('secondStep.continue') }}
+				</button>
+			</form>
+		} @else {
+			@if (ask.setup) {
+				<p class="bridge-step-desc">{{ t()('secondStep.scanIntro') }}</p>
+				<bridge-qr-code [value]="ask.setup.uri" [label]="t()('secondStep.qrLabel')" />
+				<div class="bridge-form-group">
+					<span class="bridge-key-label">{{ t()('secondStep.keyLabel') }}</span>
+					<code class="bridge-totp-key" data-bridge-totp-key>{{ ask.setup.secret }}</code>
+				</div>
+			} @else if (ask.method === 'totp') {
+				<p class="bridge-step-desc">{{ t()('secondStep.totpIntro') }}</p>
+			} @else if (ask.method === 'email') {
+				@if (ask.note === 'texts_unavailable') {<bridge-alert variant="info">{{ t()('secondStep.textsUnavailable') }}</bridge-alert>}
+				<p class="bridge-step-desc">{{ t()('secondStep.emailSent', { email: ask.email ?? '' }) }}</p>
+			} @else if (ask.sent) {
+				<p class="bridge-step-desc">{{ t()('secondStep.codeSent', { phone: ask.phone }) }}</p>
+			} @else {
+				<bridge-alert variant="error">{{ t()('secondStep.notSent') }}</bridge-alert>
+			}
+			<form novalidate (submit)="submitCode($event)">
+				<bridge-code-input [id]="'second-step-code'" [name]="'code'" [label]="ask.method === 'totp' ? t()('field.authenticatorCode') : t()('field.code')" [(value)]="code" [disabled]="loading() || spent()" [invalid]="failure() !== null || codeProblem() !== null" [describedBy]="failure() ? 'second-step-error' : codeProblem() ? 'second-step-code-problem' : undefined" [error]="failure()" [onComplete]="codeComplete" />
+				<bridge-field-error id="second-step-error" field="code" [message]="failure()" [attr.data-bridge-second-step-error]="failure() ? '' : null" />
+				@if (!failure()) {<bridge-field-error id="second-step-code-problem" field="code" [message]="codeProblem()" />}
+				@if (ask.rememberDays > 0) {
+					<label class="bridge-check"><input type="checkbox" [checked]="remember()" (change)="remember.set(checkedOf($event))" data-bridge-remember-device /> {{ t()('secondStep.remember', { days: ask.rememberDays }) }}</label>
+				}
+				<button type="submit" class="bridge-btn bridge-btn-primary" [disabled]="loading() || spent()">
+					@if (loading()) {<bridge-spinner [size]="16" />} {{ t()('secondStep.verify') }}
+				</button>
+			</form>
+			@if (ask.method !== 'totp') {
+				<div class="bridge-forgot-row">
+					<button type="button" class="bridge-link" data-bridge-second-step-resend (click)="resend()" [disabled]="loading()">{{ t()('secondStep.resend') }}</button>
+				</div>
+			}
+			@if (legacyText()) {
+				<div class="bridge-forgot-row">
+					<button type="button" class="bridge-link" data-bridge-second-step-backup (click)="view.set('backup')" [disabled]="loading()">{{ t()('secondStep.useBackup') }}</button>
+				</div>
+			} @else if (!ask.setup && (otherWays().length > 0 || ask.recovery)) {
+				<div class="bridge-forgot-row">
+					<button type="button" class="bridge-link" data-bridge-second-step-another (click)="showWays()" [disabled]="loading()">{{ t()('secondStep.anotherWay') }}</button>
+				</div>
+			}
+		}
+	</bridge-auth-form-wrapper>
+}

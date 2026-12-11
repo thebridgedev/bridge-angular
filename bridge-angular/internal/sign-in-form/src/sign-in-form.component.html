@@ -1,0 +1,274 @@
+@if (offering()) {
+	<bridge-passkey-offer [onDone]="goOnFn" [messages]="messages()" [class]="klass()" [style]="styleText()" />
+} @else if (linkedName() !== null) {
+	<bridge-auth-form-wrapper [heading]="null" [class]="klass()" [attr.style]="styleText()" data-bridge-sign-in-step="linked">
+		<bridge-alert variant="success">{{ t()('social.linked', { provider: linkedName()! }) }}</bridge-alert>
+		<button type="button" class="bridge-btn bridge-btn-primary" data-bridge-linked-continue (click)="linkedContinue()">{{ t()('secondStep.continue') }}</button>
+	</bridge-auth-form-wrapper>
+} @else if (heldBack() !== null) {
+	<bridge-return-continue [url]="heldBack()!" [messages]="messages()" [class]="klass()" [style]="styleText()" />
+} @else if (mustChoose() !== null) {
+	<bridge-auth-form-wrapper [heading]="t()('login.passwordChangeHeading')" [class]="klass()" [attr.style]="styleText()" data-bridge-sign-in-step="password-change">
+		@if (failure()) {<bridge-alert variant="error">{{ failure() }}</bridge-alert>}
+		<bridge-alert variant="info">{{ mustChoose() === 'resent' ? t()('login.passwordChangeSent') : mustChoose() === 'expired' ? t()('login.passwordExpired') : t()('login.passwordChange') }}</bridge-alert>
+		<button type="button" class="bridge-btn bridge-btn-secondary" data-bridge-password-change-resend (click)="resendChoose()" [disabled]="loading()">
+			@if (loading()) {<bridge-spinner [size]="16" />} {{ t()('login.passwordChangeResend') }}
+		</button>
+		<div class="bridge-form-footer">
+			<a [attr.href]="forgotPasswordHref() ?? authBase + '/forgot-password'" class="bridge-link">{{ t()('login.forgotPassword') }}</a>
+		</div>
+	</bridge-auth-form-wrapper>
+} @else if (settled() && choice() === null) {
+	<bridge-auth-form-wrapper [heading]="null" [class]="klass()" [attr.style]="styleText()">
+		<div class="bridge-auth-settling" data-bridge-auth-settling>
+			<bridge-spinner [size]="24" />
+			<span>{{ t()('login.submitting') }}</span>
+		</div>
+	</bridge-auth-form-wrapper>
+} @else if (leaked(); as leak) {
+	<bridge-leaked-password-step [email]="email().trim()" [mode]="leak.mode" [onNotNow]="leakedNotNow" [class]="klass()" [style]="styleText()" [messages]="messages()" />
+} @else if (checkEmail() !== null) {
+	<ng-template #checkFooter>
+		<!-- Link required (D24): an address that already has an account signs in the way it always does, here, on this page and
+		     its sign-in request, so the provider tried first is linked as the sign-in finishes. Inside the card, under its text (TBP-1064). -->
+		<p class="bridge-step-desc" data-bridge-check-email-sign-in>
+			{{ t()('signup.loginPrompt') }} <button type="button" class="bridge-link" (click)="checkEmail.set(null)">{{ t()('signup.loginLink') }}</button>
+		</p>
+	</ng-template>
+	<bridge-check-your-email [email]="checkEmail()!" [reason]="checkReason()" [onSignIn]="onSignIn()" [class]="klass()" [style]="styleText()" [messages]="messages()" [footer]="checkFooter" />
+} @else if (providerCode(); as pending) {
+	<!-- TBP-1064: the provider did not confirm the address, so it is checked once, by the app's own code, right here. -->
+	<bridge-email-code-screen
+		[email]="pending.step.email"
+		[resendIn]="pending.step.resendIn"
+		[reason]="providerReason(pending.provider)"
+		[verify]="providerVerify"
+		[resend]="providerResend"
+		[onBack]="providerBack"
+		[class]="klass()"
+		[style]="styleText()"
+		[messages]="messages()"
+		data-bridge-sign-in-step="provider-code"
+	/>
+} @else if (codeStep(); as step) {
+	<bridge-email-code-screen
+		[email]="step.email"
+		[resendIn]="step.resendIn"
+		[verify]="codeVerify"
+		[resend]="codeResend"
+		[onBack]="codeBack"
+		[class]="klass()"
+		[style]="styleText()"
+		[messages]="messages()"
+		data-bridge-sign-in-step="email-code"
+	/>
+} @else if (second() && asking(second()!) && workspaceCode()) {
+	<!-- TBP-998: the workspace requires sign-in by code: the code screen a sign-in by code shows, not the second step's. -->
+	<bridge-email-code-screen
+		[email]="asking(second()!)!.email ?? ''"
+		[resendIn]="asking(second()!)!.resendIn ?? 60"
+		[verify]="workspaceVerify"
+		[resend]="workspaceResend"
+		[onBack]="secondBack"
+		[class]="klass()"
+		[style]="styleText()"
+		[messages]="messages()"
+		data-bridge-sign-in-step="workspace-code"
+	/>
+} @else if (second()) {
+	<bridge-second-step-form [step]="second()!" [onStep]="followFn" [class]="klass()" [style]="styleText()" [messages]="messages()" />
+} @else if (choice(); as list) {
+	<bridge-auth-form-wrapper [heading]="t()('workspace.chooseHeading')" [class]="klass()" [attr.style]="styleText()" data-bridge-sign-in-step="workspace">
+		<bridge-workspace-chooser [workspaces]="list.workspaces" [onChoose]="choose" [messages]="messages()" />
+	</bridge-auth-form-wrapper>
+} @else if (optionsPending() && !returning()) {
+	<bridge-auth-form-wrapper [heading]="heading() === undefined ? t()('login.heading') : heading()" [headingSnippet]="headingSnippet()" [class]="klass()" [attr.style]="styleText()" data-bridge-sign-in-step="loading">
+		<div class="bridge-auth-settling" data-bridge-auth-settling role="status"><bridge-spinner [size]="24" /></div>
+	</bridge-auth-form-wrapper>
+} @else if (returning()) {
+	<bridge-auth-form-wrapper [heading]="null" [class]="klass()" [attr.style]="styleText()" data-bridge-sign-in-step="returning">
+		<div class="bridge-auth-settling" data-bridge-auth-settling role="status">
+			<bridge-spinner [size]="24" />
+			<span>{{ t()('login.submitting') }}</span>
+		</div>
+	</bridge-auth-form-wrapper>
+} @else if (phoneShown()) {
+	<bridge-device-sign-in [class]="klass()" [style]="styleText()" [messages]="messages()" [onUseEmail]="phoneMode() === 'only' ? undefined : useEmail" [onSignedIn]="goOnFn" data-bridge-sign-in-step="phone" />
+} @else {
+	<bridge-auth-form-wrapper
+		[heading]="heading() === undefined ? t()('login.heading') : heading()"
+		[headingSnippet]="headingSnippet()"
+		[logo]="showLogo() ? (options()?.app?.logo ?? null) : null"
+		[class]="klass()"
+		[attr.style]="styleText()"
+		data-bridge-sign-in-step="credentials"
+	>
+		@if (notice()) {<bridge-alert variant="info">{{ notice() }}</bridge-alert>}
+		@if (failure()) {
+			<bridge-alert variant="error" [attr.data-error-kind]="failureKind()">
+				{{ failure() }}
+				@if (support(); as support) {
+					<span class="bridge-support-contact" data-bridge-support-contact>{{ t()('login.suspended.contact') }} <a [attr.href]="support.href" class="bridge-link" rel="noopener noreferrer" [attr.target]="support.href.startsWith('mailto:') ? null : '_blank'">{{ support.label }}</a></span>
+				}
+			</bridge-alert>
+		}
+		@if (ssoMode()) {
+			<form novalidate (submit)="submitSso($event)" data-bridge-sso-form>
+				<p class="bridge-step-desc">{{ t()('company.emailPrompt') }}</p>
+				<div class="bridge-form-group">
+					<label for="login-sso-email">{{ t()('field.email') }}</label>
+					<input id="login-sso-email" name="email" type="email" autocomplete="username" [attr.placeholder]="t()('placeholder.email')" required [value]="email()" (input)="email.set(valueOf($event))" [disabled]="loading()" [attr.aria-invalid]="emailProblem() ? 'true' : null" [attr.aria-describedby]="emailProblem() ? 'login-sso-email-problem' : null" />
+					<bridge-field-error id="login-sso-email-problem" field="email" [message]="emailProblem()" />
+				</div>
+				<button type="submit" class="bridge-btn bridge-btn-primary" data-bridge-sso-continue [disabled]="loading()">
+					@if (loading()) {<bridge-spinner [size]="16" />} {{ t()('company.continue') }}
+				</button>
+				<div class="bridge-forgot-row">
+					<button type="button" class="bridge-link" data-bridge-sso-back (click)="ssoBack()">{{ t()('company.back') }}</button>
+				</div>
+			</form>
+		} @else if (linkSent()) {
+			<bridge-alert variant="info">{{ t()('magicLink.sent') }}</bridge-alert>
+		} @else if (passwordOffered()) {
+			<form novalidate (submit)="submit($event)" #passwordForm>
+				<div class="bridge-form-group">
+					@if (byUsername()) {
+						<label for="login-email">{{ t()('field.username') }}</label>
+						<input id="login-email" name="email" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" required [value]="email()" (input)="email.set(valueOf($event))" [disabled]="loading()" [attr.aria-invalid]="emailProblem() ? 'true' : null" [attr.aria-describedby]="emailProblem() ? 'login-email-problem' : null" data-bridge-sign-in-username />
+					} @else {
+						<label for="login-email">{{ t()('field.email') }}</label>
+						<input
+							id="login-email"
+							name="email"
+							type="email"
+							[attr.autocomplete]="emailAutocomplete()"
+							[attr.placeholder]="t()('placeholder.email')"
+							required
+							[value]="email()"
+							(input)="email.set(valueOf($event))"
+							[disabled]="loading()"
+							[attr.aria-invalid]="emailProblem() ? 'true' : null"
+							[attr.aria-describedby]="emailProblem() ? 'login-email-problem' : null"
+						/>
+					}
+					<bridge-field-error id="login-email-problem" field="email" [message]="emailProblem()" />
+				</div>
+				<div class="bridge-form-group">
+					<label for="login-password">{{ t()('field.password') }}</label>
+					<bridge-password-input
+						[id]="'login-password'"
+						[name]="'password'"
+						[autocomplete]="'current-password'"
+						[placeholder]="t()('placeholder.password')"
+						[required]="true"
+						[(value)]="password"
+						[disabled]="loading()"
+						[showLabel]="t()('action.showPassword')"
+						[hideLabel]="t()('action.hidePassword')"
+						[aria-invalid]="passwordProblem() ? 'true' : undefined"
+						[aria-describedby]="passwordProblem() ? 'login-password-problem' : undefined"
+					/>
+					<bridge-field-error id="login-password-problem" field="password" [message]="passwordProblem()" />
+				</div>
+				<button type="submit" class="bridge-btn bridge-btn-primary" [disabled]="loading()">
+					@if (loading()) {<bridge-spinner [size]="16" /> {{ t()('login.submitting') }}} @else {{{ t()('login.submit') }}}
+				</button>
+				@if (showForgotPassword()) {
+					<div class="bridge-forgot-row">
+						<a [attr.href]="forgotPasswordHref() ?? authBase + '/forgot-password'" class="bridge-link" data-bridge-forgot-link (click)="carryEmail()">{{ t()('login.forgotPassword') }}</a>
+					</div>
+				}
+			</form>
+		} @else if (linkOffered()) {
+			<form novalidate (submit)="sendLink($event)" data-bridge-magic-link-form>
+				<div class="bridge-form-group">
+					<label for="login-email">{{ t()('field.email') }}</label>
+					<input
+						id="login-email"
+						name="email"
+						type="email"
+						[attr.autocomplete]="emailAutocomplete()"
+						[attr.placeholder]="t()('placeholder.email')"
+						required
+						[value]="email()"
+						(input)="email.set(valueOf($event))"
+						[disabled]="loading()"
+						[attr.aria-invalid]="emailProblem() ? 'true' : null"
+						[attr.aria-describedby]="emailProblem() ? 'login-email-problem' : null"
+					/>
+					<bridge-field-error id="login-email-problem" field="email" [message]="emailProblem()" />
+				</div>
+				<button type="submit" class="bridge-btn bridge-btn-primary" data-bridge-magic-link-send [disabled]="loading()">
+					@if (loading()) {<bridge-spinner [size]="16" />} {{ codeOffered() ? t()('magicLink.sendCode') : t()('magicLink.send') }}
+				</button>
+			</form>
+		} @else if (passkeysOffered()) {
+			<form novalidate (submit)="submitPasskey($event)" data-bridge-passkey-form>
+				<div class="bridge-form-group">
+					<label for="login-email">{{ t()('field.email') }}</label>
+					<input id="login-email" name="email" type="email" [attr.autocomplete]="emailAutocomplete()" [attr.placeholder]="t()('placeholder.email')" [value]="email()" (input)="email.set(valueOf($event))" [disabled]="loading()" />
+				</div>
+			</form>
+		}
+
+		<!--
+		  TBP-996: as the sign-in screen shipped on the hosted page (bridge-svelte 0.x LoginForm) draws it: the email form, one "or",
+		  then every other way as a full-width row. Never an "or" between two buttons.
+		-->
+		@if (buttonsShown()) {
+			@if (emailFormShown()) {<div class="bridge-divider" data-bridge-sign-in-or>{{ t()('magicLink.or') }}</div>}
+			<div class="bridge-sign-in-buttons" data-bridge-sign-in-buttons>
+				@if (phoneButton()) {
+					<div class="bridge-sso-row">
+						<button type="button" class="bridge-btn bridge-btn-secondary bridge-sso-btn" data-bridge-phone-sign-in (click)="openPhone()" [disabled]="loading()">
+							<svg class="bridge-way-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="2"/><path d="M11 18h2"/></svg>
+							{{ t()('phone.button') }}
+						</button>
+					</div>
+				}
+				@if (passkeyButton()) {
+					<div class="bridge-sso-row">
+						<button type="button" [class]="'bridge-btn ' + (emailFormShown() ? 'bridge-btn-secondary' : 'bridge-btn-primary') + ' bridge-sso-btn'" data-bridge-passkey-sign-in (click)="signInWithPasskey()" [disabled]="loading()">
+							<bridge-passkey-icon />
+							{{ t()('passkey.signIn') }}
+						</button>
+					</div>
+				}
+				@if (linkButton()) {
+					<div class="bridge-sso-row">
+						<button type="button" class="bridge-btn bridge-btn-secondary bridge-sso-btn" data-bridge-magic-link-send (click)="sendLink()" [disabled]="loading()">
+							<svg class="bridge-way-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>
+							{{ codeOffered() ? t()('magicLink.sendCode') : t()('magicLink.send') }}
+						</button>
+					</div>
+				}
+				@if (noAccountWith() !== null && options()?.signUp !== false && !linkSent()) {
+					<div data-bridge-social-create>
+						<bridge-provider-buttons [providers]="[noAccountWith()!]" intent="sign-up" wording="sign-up" [disabled]="loading()" [onError]="providerError" [messages]="messages()" />
+						<!-- This button makes an account, so it is a sign-up (owner, 2 Dec, TBP-1081): the app's terms line, as on the sign-up form. -->
+						<bridge-terms-notice [notice]="options()?.signUpNotice" [appName]="options()?.app?.name" [messages]="messages()" />
+					</div>
+				}
+				@if (companyButton()) {
+					<div class="bridge-sso-row">
+						<button type="button" class="bridge-btn bridge-btn-secondary bridge-sso-btn" data-bridge-sso-sign-in (click)="openSso()" [disabled]="loading()">
+							<svg class="bridge-way-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18Z"/><path d="M6 12H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2"/><path d="M18 9h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2"/><path d="M10 6h4M10 10h4M10 14h4M10 18h4"/></svg>
+							{{ t()('company.signIn') }}
+						</button>
+					</div>
+				}
+				@if (socialButtons()) {
+					<bridge-social-buttons [providers]="social()" [disabled]="loading()" [onError]="providerError" [messages]="messages()" />
+				}
+			</div>
+		}
+
+		@if (footer()) {
+			<ng-container [ngTemplateOutlet]="footer()!" />
+		} @else if (signUpShown()) {
+			<div class="bridge-form-footer">
+				{{ t()('login.signupPrompt') }} <a [attr.href]="signupHref() ?? authBase + '/sign-up'" class="bridge-link">{{ t()('login.signupLink') }}</a>
+			</div>
+		}
+	</bridge-auth-form-wrapper>
+}

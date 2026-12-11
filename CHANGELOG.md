@@ -4,7 +4,9 @@
 
 ## [1.0.0-alpha.0] - 2026-12-11
 
-The first Angular package of the 1.0 line (TBP-1191). Caught up with `@nebulr-group/bridge-svelte` 1.0.0-alpha.43, on `@nebulr-group/bridge-auth-core` 1.0.0-alpha.34.
+The first Angular package of the 1.0 line (TBP-1191). Caught up with `@nebulr-group/bridge-svelte` 1.0.0-alpha.43. On `@nebulr-group/bridge-auth-core` 1.0.0-alpha.35 (pinned exactly; its change from alpha.34 is server-side only).
+
+The Angular-only names (`provideBridge`, the `bridge-<name>` elements, `BridgeSignal`, the route `data` options) are names proposed, may change before beta.
 
 ### Added
 

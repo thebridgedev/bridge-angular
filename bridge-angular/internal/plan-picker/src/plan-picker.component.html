@@ -1,0 +1,195 @@
+@if (loading()) {
+	@if (loadingState()) {
+		<ng-container [ngTemplateOutlet]="loadingState()!" />
+	} @else {
+		<div class="bridge-plan-loading">
+			<bridge-spinner />
+		</div>
+	}
+} @else if (loadError()) {
+	<bridge-alert variant="error">{{ loadError() }}</bridge-alert>
+	<div class="bridge-plan-empty" data-bridge-plan-empty>
+		<button type="button" class="bridge-btn-primary" (click)="retryPlans()" [disabled]="retrying()">
+			{{ retrying() ? t()('billing.loading') : t()('billing.plans.retry') }}
+		</button>
+	</div>
+} @else {
+	@if (pickError()) {
+		<bridge-alert variant="error">{{ pickError() }}</bridge-alert>
+	}
+
+	@if (successNotice()) {
+		<div class="bridge-plan-success" data-bridge-plan-success role="status">
+			<bridge-alert variant="success">{{ successNotice() }}</bridge-alert>
+		</div>
+	}
+
+	@if (uiState() === 'payment-failed') {
+		<div data-bridge-plan-payment-failed class="bridge-plan-payment-failed">
+			<bridge-alert variant="error">
+				{{ canManage() ? t()('billing.plans.paymentFailed') : t()('billing.plans.paymentFailedAskOwner') }}
+			</bridge-alert>
+			<bridge-billing-portal-button class="bridge-plan-portal-btn" />
+		</div>
+	}
+
+	@if (list().length === 0) {
+		@if (emptyState()) {
+			<ng-container [ngTemplateOutlet]="emptyState()!" />
+		} @else {
+			<div class="bridge-plan-empty" data-bridge-plan-empty>
+				<p>{{ t()('billing.plans.empty') }}</p>
+			</div>
+		}
+	} @else {
+		<ng-template #intervalTabs>
+			<div class="bridge-plan-interval-tabs" data-bridge-plan-interval-tabs role="group" [attr.aria-label]="t()('billing.plans.intervals')">
+				@for (interval of availableIntervals(); track interval) {
+					<button
+						type="button"
+						class="bridge-plan-interval-tab"
+						[attr.data-active]="interval === selectedInterval()"
+						[attr.aria-pressed]="interval === selectedInterval()"
+						(click)="intervalOverride.set(interval)"
+					>
+						{{ intervalLabel(interval) }}
+					</button>
+				}
+			</div>
+		</ng-template>
+
+		@if (heading()) {
+			<div class="bridge-plan-head" data-bridge-plan-head>
+				<h2 class="bridge-plan-heading">{{ heading() }}</h2>
+				@if (showIntervalTabs()) {<ng-container [ngTemplateOutlet]="intervalTabs" />}
+			</div>
+		} @else if (showIntervalTabs()) {
+			<ng-container [ngTemplateOutlet]="intervalTabs" />
+		}
+
+		@if (freeUsed() && currentKey() === null) {
+			<p class="bridge-plan-manage-note" data-bridge-plan-free-used>{{ t()('billing.plans.freeUsed') }}</p>
+		}
+		@if (flagsKnown() && !canManage()) {
+			<p class="bridge-plan-manage-note" data-bridge-plan-manage-note>{{ t()('billing.plans.askOwner') }}</p>
+		}
+
+		<div class="bridge-plan-cards" data-bridge-plan-cards>
+			@for (plan of sortedPlans(); track plan.key) {
+				@let isCurrent = plan.key === currentKey();
+				@let visiblePrices = pricesForInterval(plan);
+				@let kind = pickKind(plan, currentPlan());
+				@let days = freeUsed() ? null : trialDays(plan);
+				@let features = planFeatures(plan);
+				@let isScheduled = waiting()?.waitsFor === 'period_end' && waiting()?.plan === plan.key;
+				@let isUpgrading = waiting()?.waitsFor === 'payment' && facts()?.plan != null && waiting()?.plan === plan.key;
+				@let buttonClass = (kind === 'current' || kind === 'switch' ? 'bridge-btn-secondary' : 'bridge-btn-primary') + ' bridge-plan-select-btn';
+
+				@if (planCard()) {
+					<ng-container
+						[ngTemplateOutlet]="planCard()!"
+						[ngTemplateOutletContext]="{ $implicit: { plan, prices: plan.prices, isCurrent, interval: selectedInterval(), canChoose: canManage(), onPick: pickFor(plan) } }"
+					/>
+				} @else {
+					<div
+						data-bridge-plan-card
+						[attr.data-plan]="plan.key"
+						[attr.data-current]="isCurrent"
+						[attr.data-trial]="days !== null"
+						[attr.data-pick]="kind"
+						[attr.data-scheduled]="isScheduled"
+						[attr.data-upgrading]="isUpgrading"
+						class="bridge-plan-card"
+					>
+						@if (isCurrent) {
+							<span class="bridge-plan-current-flag" data-bridge-plan-current-flag>{{ t()('billing.plans.yourPlan') }}</span>
+						} @else if (isScheduled) {
+							<span class="bridge-plan-current-flag" data-bridge-plan-scheduled-flag>{{ startsAt() ? t()('billing.plans.starts', { date: startsAt()! }) : t()('billing.plans.startsNextPeriod') }}</span>
+						}
+						<div class="bridge-plan-card-header">
+							<h3 class="bridge-plan-name">{{ plan.name }}</h3>
+							@if (days !== null) {
+								<span class="bridge-plan-trial-badge">{{ t()('billing.plans.trialDays', { days }) }}</span>
+							}
+						</div>
+
+						@if (visiblePrices[0]) {
+							<div class="bridge-plan-price" data-bridge-plan-price>
+								<span class="bridge-plan-price-amount">{{ formatAmount(visiblePrices[0].amount, visiblePrices[0].currency) }}</span>
+								<span class="bridge-plan-price-interval">{{ intervalSuffix(visiblePrices[0]) }}</span>
+							</div>
+						} @else if (plan.free) {
+							<div class="bridge-plan-price" data-bridge-plan-price>
+								<span class="bridge-plan-price-amount">{{ t()('billing.free') }}</span>
+							</div>
+						}
+
+						@if (planDescription()) {
+							<ng-container [ngTemplateOutlet]="planDescription()!" [ngTemplateOutletContext]="{ $implicit: { plan, isCurrent } }" />
+						} @else if (plan.description) {
+							<p class="bridge-plan-description">{{ plan.description }}</p>
+						}
+
+						@if (features.length > 0) {
+							<ul class="bridge-plan-features" data-bridge-plan-features [attr.aria-label]="t()('billing.plans.included', { plan: plan.name })">
+								@for (feature of features; track feature.key) {
+									<li class="bridge-plan-feature" [attr.data-feature]="feature.key">
+										<svg class="bridge-plan-feature-check" width="14" height="14" viewBox="0 0 16 16" aria-hidden="true">
+											<path d="M3 8.5l3.2 3L13 4.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+										</svg>
+										<span>{{ feature.name }}</span>
+									</li>
+								}
+							</ul>
+						}
+
+						<div class="bridge-plan-prices">
+							@for (price of visiblePrices; track (price.interval ?? '') + ':' + price.currency) {
+								<button [class]="buttonClass" [disabled]="isCurrent || isScheduled || isUpgrading || picking() || !canManage()" (click)="handlePick(plan, price)">
+									{{ isScheduled ? t()('billing.plans.scheduled') : isUpgrading ? t()('billing.plans.upgrading') : pickLabel(kind, plan) }}@if (visiblePrices.length > 1 && !isCurrent) {{{ ' · ' + formatAmount(price.amount, price.currency) }}}
+								</button>
+							}
+
+							@if (plan.prices.length === 0) {
+								<button [class]="buttonClass" [disabled]="isCurrent || isScheduled || isUpgrading || picking() || !canManage()" (click)="handlePick(plan)">
+									{{ isScheduled ? t()('billing.plans.scheduled') : isUpgrading ? t()('billing.plans.upgrading') : pickLabel(kind, plan) }}
+								</button>
+							} @else if (visiblePrices.length === 0) {
+								<p class="bridge-plan-unavailable" data-bridge-plan-unavailable>
+									{{ notAvailable(selectedInterval()) }}
+								</p>
+							}
+						</div>
+
+						@if (planFooter()) {
+							<ng-container [ngTemplateOutlet]="planFooter()!" [ngTemplateOutletContext]="{ $implicit: { plan, isCurrent } }" />
+						}
+					</div>
+				}
+			}
+		</div>
+	}
+}
+
+@if (confirmTarget(); as target) {
+	<div class="bridge-plan-confirm-backdrop" data-bridge-plan-confirm role="dialog" aria-modal="true" aria-labelledby="bridge-plan-confirm-title" tabindex="-1">
+		<div class="bridge-plan-confirm">
+			<h3 id="bridge-plan-confirm-title" class="bridge-plan-confirm-title">{{ t()('billing.plans.confirmTitle') }}</h3>
+			<p class="bridge-plan-confirm-body">
+				@for (part of confirmParts(); track $index) {@if (isText(part)) {{{ part.text }}} @else {<strong>{{ part.value === 'current' ? currentPlanName() : target.plan.name }}</strong>}}
+			</p>
+			<p class="bridge-plan-confirm-note">{{ t()('billing.plans.confirmNote') }}</p>
+			@if (confirmError()) {
+				<bridge-alert variant="error">{{ confirmError() }}</bridge-alert>
+			}
+			<div class="bridge-plan-confirm-actions">
+				<button type="button" class="bridge-btn-secondary" [disabled]="confirmBusy()" (click)="confirmTarget.set(null)">
+					{{ t()('billing.cancel') }}
+				</button>
+				<button type="button" class="bridge-btn-primary" data-bridge-plan-confirm-btn [disabled]="confirmBusy()" (click)="confirmPlanChange()">
+					{{ confirmBusy() ? t()('billing.plans.switching') : t()('billing.plans.confirmChange') }}
+				</button>
+			</div>
+		</div>
+	</div>
+}

@@ -22,7 +22,8 @@ app.all('/api/me', async (req, res) => {
 	const headers = new Headers();
 	for (const [name, value] of Object.entries(req.headers)) if (typeof value === 'string') headers.set(name, value);
 	try {
-		api ??= createBridgeServer({ issuer: process.env['BRIDGE_ISSUER'] as string, appKey: process.env['BRIDGE_APP_KEY'] as string });
+		// Polling, as bridgeSession: live notices cannot open beside Angular's server rendering (TBP-1325).
+		api ??= createBridgeServer({ issuer: process.env['BRIDGE_ISSUER'] as string, appKey: process.env['BRIDGE_APP_KEY'] as string, revocationUpdates: 'polling' });
 		const actor = await api.require({ headers, method: req.method });
 		res.json({ id: actor?.id ?? null, email: actor?.email ?? null });
 	} catch (failure) {

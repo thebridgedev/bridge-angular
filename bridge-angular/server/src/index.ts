@@ -62,6 +62,12 @@ interface SessionOptions extends Omit<BridgeServerOptions, 'issuer' | 'session'>
 	 * (`/auth/session`), `origin` the app's public origin when a proxy hides it. @default secret: process.env.BRIDGE_SESSION_SECRET
 	 */
 	readonly session?: Partial<ServerSessionOptions>;
+	/**
+	 * How the server learns of ended sessions and removed members. Angular's server rendering replaces the global `Event`
+	 * with its own, so Node's WebSocket cannot open auth-core's live notices in the same process: the list is polled
+	 * instead (every 5 seconds; a refusal comes within about 10 seconds). @default 'polling'
+	 */
+	readonly revocationUpdates?: 'live' | 'polling';
 }
 
 const env = (name: string): string | undefined => (globalThis as { process?: { env?: Record<string, string | undefined> } }).process?.env?.[name];
@@ -91,7 +97,7 @@ export function bridgeSession(options: SessionOptions = {}): (req: NodeRequest, 
 	const secret = given?.secret ?? env('BRIDGE_SESSION_SECRET') ?? '';
 	const session: ServerSessionOptions = { ...given, secret };
 	// auth-core refuses a missing or short secret, a bad base or origin, with its own `[bridge] …` message.
-	const server: BridgeServer = createBridgeServer({ ...rest, issuer: issuer.trim(), appKey, session, packages: [{ name: 'bridge-angular', version: VERSION }, ...(rest.packages ?? [])] });
+	const server: BridgeServer = createBridgeServer({ ...rest, revocationUpdates: rest.revocationUpdates ?? 'polling', issuer: issuer.trim(), appKey, session, packages: [{ name: 'bridge-angular', version: VERSION }, ...(rest.packages ?? [])] });
 	const base = session.base ?? '/auth/session';
 
 	return async function bridgeSessionMiddleware(req, res, next): Promise<void> {

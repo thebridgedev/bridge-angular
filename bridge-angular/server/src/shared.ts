@@ -5,7 +5,7 @@
  */
 
 /** This package's version, as its package.json says: what the server tells Bridge it is (Bridge-Client). */
-export const VERSION = '1.0.0-alpha.1';
+export const VERSION = '1.0.0-alpha.2';
 
 /** Where the server-only part of the request's session sits on `res.locals.bridge` (the same key as the app's side). */
 export const SERVER_PART: unique symbol = Symbol.for('@nebulr-group/bridge-angular/server-session') as never;

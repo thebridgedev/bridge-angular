@@ -1,3 +1,5 @@
+# See https://docs.github.com/get-started/getting-started-with-git/ignoring-files for more about ignoring files.
+
 # Compiled output
 **/dist
 **/tmp
@@ -26,15 +28,12 @@ yarn-error.log
 !.vscode/extensions.json
 .history/*
 
-# Angular cache
-**/.angular/cache
-.angular/
-
-# Install test
+# Install test (bun run test:install)
 install-test-tmp/
 install-test-pkg.tgz
 
 # Miscellaneous
+/.angular/cache
 .sass-cache/
 /connect.lock
 /coverage
@@ -55,14 +54,18 @@ Thumbs.db
 .pki
 .ssh/
 .npmrc
+bunfig.toml
 .local
 
 .next
+bridge-plugins/*
+bridge-angular-reference/*
 .turbo
 .bash_history
 .bun
 .cursor
 .env*
+
 
 **/node_modules
 
@@ -70,8 +73,10 @@ Thumbs.db
 **/.output
 **/.vercel
 **/.netlify
-**/*.js.timestamp-*
-**/*.ts.timestamp-*
+**/.wrangler
+**/.svelte-kit
+**/build
+**/dist
 
 # OS
 **/.DS_Store
@@ -84,6 +89,10 @@ Thumbs.db
 !**/.env.test
 !**/.env.test.local.example
 
+# Vite
+**/vite.config.js.timestamp-*
+**/vite.config.ts.timestamp-*
+
 **/*.tgz
 **/*.tar.*
 
@@ -92,6 +101,17 @@ project_descriptions/*
 # Playwright
 e2e/playwright/.auth/
 test-reports/
+# Local install output. This repo tracks no lockfile, and an install here
+# routes @nebulr-group through the local registry — so the file it leaves
+# behind carries registry URLs and dev-only versions that must never be
+# committed. Ignored rather than left untracked, so it cannot be swept into a
+# commit by `git add -A`. If we ever decide to track a lockfile, remove this
+# line and commit a freshly generated one from a clean install.
+bun.lock
 
-# Angular build
-**/dist/
+# Playwright output
+test-results/
+
+# The stage run's manifest and reports (scripts/stage-e2e.sh)
+.stage/
+test-reports/

@@ -1,7 +1,7 @@
 {
   "name": "@nebulr-group/bridge-angular",
-  "version": "0.9.1",
-  "description": "The Bridge for Angular: sign-in, workspaces and roles, feature flags, Stripe subscriptions and plan limits with providers and route helpers.",
+  "version": "1.0.0-alpha.0",
+  "description": "The Bridge for Angular: sign-in in your own pages, workspaces, flag-based route guards, plans and checkout, the team panel and live updates, on one setting: the issuer.",
   "author": "Iman Pouya",
   "license": "MIT",
   "repository": {
@@ -13,62 +13,49 @@
   },
   "homepage": "https://thebridge.dev/docs/quickstart/angular/",
   "scripts": {
-    "build": "ng-packagr -p ng-package.json",
-    "package": "npm run build && cd dist && npm pack --pack-destination ../",
-    "test": "vitest run",
-    "test:watch": "vitest",
-    "prepublishOnly": "node -e \"const p=require('./package.json');if(!p.module||!p.typings){console.error('Refusing to publish: this folder is the bridge-angular source. Publish dist/, the ng-packagr output (TBP-744).');process.exit(1)}\""
+    "build": "ng-packagr -p ng-package.json -c tsconfig.lib.json",
+    "package": "npm run build && cd dist && npm pack --pack-destination ../../",
+    "test:unit": "vitest run"
   },
-  "sideEffects": false,
+  "sideEffects": [
+    "**/*.css"
+  ],
   "exports": {
+    "./styles": {
+      "types": "./styles.d.ts",
+      "default": "./styles.css"
+    },
     "./styles.css": {
       "default": "./styles.css"
     }
   },
-  "dependencies": {
-    "@simplewebauthn/browser": "^13.0.0",
-    "tslib": "^2.3.0"
-  },
   "peerDependencies": {
-    "@angular/common": "^19.0.0",
-    "@angular/core": "^19.0.0",
-    "@angular/forms": "^19.0.0",
-    "@angular/platform-browser": "^19.0.0",
-    "@angular/router": "^19.0.0",
-    "@nebulr-group/bridge-auth-core": ">=0.8.0 <1.0.0"
+    "@angular/common": "^21.0.0 || ^22.0.0",
+    "@angular/core": "^21.0.0 || ^22.0.0",
+    "@angular/router": "^21.0.0 || ^22.0.0"
   },
-  "devDependencies": {
-    "@angular/compiler": "^19.0.0",
-    "@angular/compiler-cli": "^19.0.0",
-    "@angular/core": "^19.0.0",
-    "@angular/common": "^19.0.0",
-    "@angular/forms": "^19.0.0",
-    "@angular/platform-browser": "^19.0.0",
-    "@angular/router": "^19.0.0",
-    "ng-packagr": "^19.0.0",
-    "typescript": "~5.6.0",
-    "zone.js": "~0.15.0",
-    "@nebulr-group/bridge-auth-core": "0.8.0"
+  "dependencies": {
+    "@nebulr-group/bridge-auth-core": "1.0.0-alpha.34",
+    "@zxcvbn-ts/core": "3.0.4",
+    "@zxcvbn-ts/language-common": "3.0.4",
+    "country-flag-icons": "^1.6.20",
+    "libphonenumber-js": "^1.13.17",
+    "tslib": "^2.3.0"
   },
   "keywords": [
     "angular",
     "angular-library",
-    "route-guard",
-    "passkeys",
-    "magic-link",
     "the-bridge",
     "bridge",
     "authentication",
     "auth",
-    "login",
-    "sso",
+    "sign-in",
     "feature-flags",
     "stripe",
     "subscriptions",
     "billing",
-    "plan-limits",
     "multi-tenant",
-    "rbac",
+    "workspaces",
     "saas"
   ]
 }

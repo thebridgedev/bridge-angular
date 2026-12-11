@@ -2,30 +2,35 @@
   "name": "bridge-angular-workspace",
   "private": true,
   "workspaces": [
-    "bridge-angular",
-    "demo"
+    "bridge-angular"
   ],
   "scripts": {
-    "check:docs-links": "node scripts/check-docs-links.mjs",
-    "build": "npm run --workspace=demo build",
     "build:bridge": "npm run --workspace=@nebulr-group/bridge-angular build",
-    "dev": "npm run --workspace=demo start",
     "package": "npm run --workspace=@nebulr-group/bridge-angular package",
-    "test:e2e": "bash scripts/check-no-networkidle.sh && npx tsx e2e/playwright/pre-setup.ts test.local && PLAYWRIGHT_PROJECT_NAME=local npx playwright test --project=local",
-    "test:e2e:stage": "bash scripts/check-no-networkidle.sh && npx tsx e2e/playwright/pre-setup.ts test.stage && PLAYWRIGHT_PROJECT_NAME=stage npx playwright test --project=stage",
-    "test:e2e:prod": "bash scripts/check-no-networkidle.sh && npx tsx e2e/playwright/pre-setup.ts test.prod && PLAYWRIGHT_PROJECT_NAME=prod npx playwright test --project=prod",
-    "test:e2e:headed": "bash scripts/check-no-networkidle.sh && npx tsx e2e/playwright/pre-setup.ts test.local && PLAYWRIGHT_PROJECT_NAME=local PLAYWRIGHT_HEADED=true npx playwright test --project=local",
-    "test:networkidle-guard": "bash scripts/check-no-networkidle.sh",
-    "test:e2e:report": "npx playwright show-report test-reports/playwright-report",
-    "test:install": "bash scripts/test-install.sh"
+    "test:unit": "npm run --workspace=@nebulr-group/bridge-angular test:unit",
+    "build": "ng build demo",
+    "dev": "ng serve demo",
+    "consumer-app": "bash scripts/consumer-app.sh",
+    "check:docs-links": "node scripts/check-docs-links.mjs"
   },
   "devDependencies": {
-    "@analogjs/vitest-angular": "^2.6.3",
-    "@playwright/test": "^1.58.2",
-    "@types/node": "^22.0.0",
-    "dotenv": "^16.0.0",
+    "@analogjs/vite-plugin-angular": "3.1.0",
+    "@analogjs/vitest-angular": "3.1.0",
+    "@angular/build": "~21.2.0",
+    "@angular/cli": "~21.2.0",
+    "@angular/common": "~21.2.0",
+    "@angular/compiler": "~21.2.0",
+    "@angular/compiler-cli": "~21.2.0",
+    "@angular/core": "~21.2.0",
+    "@angular/platform-browser": "~21.2.0",
+    "@angular/router": "~21.2.0",
+    "@playwright/test": "1.61.1",
+    "@types/node": "^24.0.0",
     "jsdom": "^29.1.1",
-    "tsx": "^4.0.0",
-    "vitest": "^4.1.10"
+    "ng-packagr": "~21.2.0",
+    "rxjs": "~7.8.0",
+    "tslib": "^2.8.0",
+    "typescript": "~5.9.0",
+    "vitest": "^4.1.4"
   }
 }

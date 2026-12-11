@@ -5,14 +5,16 @@
   },
   "dest": "dist",
   "assets": [
-    {
-      "input": "src/lib",
-      "glob": "styles.css",
-      "output": "."
-    }
+    { "input": ".", "glob": "styles.css", "output": "." },
+    { "input": ".", "glob": "styles.d.ts", "output": "." },
+    { "input": ".", "glob": "LICENSE", "output": "." },
+    { "input": ".", "glob": "NOTICE", "output": "." }
   ],
   "allowedNonPeerDependencies": [
     "@nebulr-group/bridge-auth-core",
-    "@simplewebauthn/browser"
+    "@zxcvbn-ts/core",
+    "@zxcvbn-ts/language-common",
+    "country-flag-icons",
+    "libphonenumber-js"
   ]
 }

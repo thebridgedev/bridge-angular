@@ -26,7 +26,9 @@ describe('supported versions (TBP-825)', () => {
 		const workflow = libFile('../.github/workflows/supported-versions.yml');
 		expect(workflow).toContain(`angular: [${MAJORS.map((major) => `'${major}'`).join(', ')}]`);
 		const script = libFile('../scripts/consumer-app.sh');
-		for (const major of MAJORS) expect(script).toContain(`@angular/core@^${major}`);
+		// The app is made by the Angular CLI's own starter, pinned to each major (TBP-1341).
+		expect(script).toContain(`${MAJORS.join('|')}) CLI=`);
+		expect(script).toContain('npx -y "@angular/cli@$CLI" new');
 	});
 
 	it('a version tag publishes only after those checks, under the prerelease id, never latest', () => {

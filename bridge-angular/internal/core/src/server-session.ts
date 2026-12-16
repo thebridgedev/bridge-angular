@@ -98,7 +98,7 @@ export const NO_SERVER_SESSION =
 	"[bridge] This page renders on the server, so the server signs people in (server session mode). In server.ts, add " +
 	"app.use(bridgeSession({ session: { secret: [your session secret] } })) from '@nebulr-group/bridge-angular/server' " +
 	"before Angular's handler (the app's own secret, at least 32 characters, kept in the server's secrets, separate from " +
-	'the app key), and pass its result to Angular: angularApp.handle(req, { bridge: res.locals.bridge }). Or render ' +
+	'the app key), and pass its result to Angular: angularApp.handle(req, { bridge: res.locals[\'bridge\'] }). Or render ' +
 	'this route in the browser only (RenderMode.Client in app.routes.server.ts).';
 
 // Signing in, in server session mode: the app's server starts the sign-in, never this page. The page asks its own

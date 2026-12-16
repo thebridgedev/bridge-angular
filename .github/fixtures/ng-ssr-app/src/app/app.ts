@@ -1,3 +1,5 @@
+// The README's src/app/app.ts: <bridge-bootstrap> around the router outlet. The smoke test's own piece: in the browser,
+// the page says when it is ready.
 import { Component, inject, PLATFORM_ID } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
 import { NavigationEnd, NavigationStart, Router, RouterOutlet } from '@angular/router';
@@ -6,11 +8,7 @@ import { BridgeBootstrap } from '@nebulr-group/bridge-angular';
 @Component({
 	selector: 'app-root',
 	imports: [RouterOutlet, BridgeBootstrap],
-	template: `
-		<bridge-bootstrap>
-			<main><router-outlet /></main>
-		</bridge-bootstrap>
-	`,
+	template: `<bridge-bootstrap><main><router-outlet /></main></bridge-bootstrap>`,
 })
 export class App {
 	constructor() {

@@ -2,6 +2,14 @@
 
 ## [Unreleased]
 
+## [1.0.0-alpha.3] - 2026-12-16
+
+On `@nebulr-group/bridge-auth-core` 1.0.0-alpha.37 (unchanged). Caught up with `@nebulr-group/bridge-svelte` 1.0.0-alpha.43 and its server sign-in session (unchanged).
+
+### Fixed
+
+- **The README's server rendering builds in an app made by `ng new --ssr` (TBP-1341).** Two steps were wrong or missing, both found by making the test app with the Angular CLI's own starter: `ng new --ssr` prerenders every page (`RenderMode.Prerender` for `'**'`), and its build failed on Bridge's pages with "The route 'auth/**' is set for prerendering but has a defined matcher"; the README and the server guide now say to render the pages on the server (`{ path: '**', renderMode: RenderMode.Server }` in `src/app/app.routes.server.ts`), and the guide no longer says `ng new --ssr` does that already. And the README's `server.ts` line `res.locals.bridge` failed the starter's type check (`noPropertyAccessFromIndexSignature`: "Property 'bridge' comes from an index signature"); the README, the server guide and the message a page rendered without `bridgeSession` shows now say `res.locals['bridge']`. No change in what the package does. The packed-package test now makes its apps with `ng new --defaults` and `ng new --defaults --ssr` on Angular 21 and 22, on every pull request, before every publish and nightly.
+
 ## [1.0.0-alpha.2] - 2026-12-11
 
 On `@nebulr-group/bridge-auth-core` 1.0.0-alpha.37 (was 1.0.0-alpha.35): the server sign-in session (TBP-1320). Caught up with `@nebulr-group/bridge-svelte`'s server sign-in session (TBP-1318).

@@ -11,9 +11,16 @@ In the browser, call your API with `bridgeFetch`, which adds the person's token 
 
 ## Pages rendered on the server: the sign-in session
 
-An app made with `ng new --ssr` renders its pages on the server (`RenderMode.Server`). Such an app runs the **server sign-in session** (TBP-1319): the server signs the person in itself and keeps the session in two cookies the page cannot read, so the page rendered on the server, and the very first page after sign-in, know who is signed in. **An app that renders pages on the server needs a session secret**: without one, `bridgeSession` refuses to start, and a page rendered on the server without `bridgeSession` says how to fix it. Prerendered and client-rendered routes (`RenderMode.Prerender`, `RenderMode.Client`) need nothing.
+An app made with `ng new --ssr` prerenders every page (`RenderMode.Prerender` for `'**'` in `src/app/app.routes.server.ts`). Bridge's pages cannot be prerendered (the build fails on `BridgeAuthRoutes`), and a prerendered page knows nobody, so render the pages on the server: `{ path: '**', renderMode: RenderMode.Server }` (keep `RenderMode.Prerender` for your own public pages you list before it, or use `RenderMode.Client`). An app that renders pages on the server runs the **server sign-in session** (TBP-1319): the server signs the person in itself and keeps the session in two cookies the page cannot read, so the page rendered on the server, and the very first page after sign-in, know who is signed in. **An app that renders pages on the server needs a session secret**: without one, `bridgeSession` refuses to start, and a page rendered on the server without `bridgeSession` says how to fix it. Prerendered and client-rendered routes of your own (`RenderMode.Prerender`, `RenderMode.Client`) need nothing.
 
 The session secret is your app's own, separate from the app key: at least 32 characters (32 random bytes, base64, is a good one), kept in the server's secrets. It seals the cookies; changing the app key signs nobody out. Pass a list to rotate it (`session: { secret: [newOne, oldOne] }`): the first seals, every one opens, so put a new one first and drop the old one after 30 days.
+
+```ts
+// src/app/app.routes.server.ts
+import { RenderMode, type ServerRoute } from '@angular/ssr';
+
+export const serverRoutes: ServerRoute[] = [{ path: '**', renderMode: RenderMode.Server }];
+```
 
 ```ts
 // src/server.ts
@@ -33,7 +40,7 @@ app.use(bridgeSession());
 
 app.use((req, res, next) => {
   angularApp
-    .handle(req, { bridge: res.locals.bridge }) // who is signed in, for the render
+    .handle(req, { bridge: res.locals['bridge'] }) // who is signed in, for the render
     .then((response) => (response ? writeResponseToNodeResponse(response, res) : next()))
     .catch(next);
 });

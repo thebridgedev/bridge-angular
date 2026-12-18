@@ -127,7 +127,7 @@ export const MESSAGES: Readonly<Record<string, string>> = {
 	'phone.failed': "Coś poszło nie tak. Pobierz nowy kod, aby spróbować ponownie.",
 	'phone.off': "Logowanie telefonem nie jest włączone dla tej aplikacji.",
 	'login.notSetUp': "Logowanie nie jest jeszcze skonfigurowane.",
-	'login.mismatch.hostedPageOff': "Ta aplikacja jest ustawiona tak, by ludzie logowali się na stronie Bridge, ale ta strona jest dla niej wyłączona, a ten projekt pokazuje strony logowania w aplikacji. Zmień Your app → Users sign in → In your app.",
+	'login.mismatch.hostedPageOff': "Ta aplikacja jest ustawiona tak, by ludzie logowali się na stronie Bridge, ale ta strona jest dla niej wyłączona. Zmień Your app → Users sign in → In your app.",
 	'login.mismatch.codeUsesHosted': "Ta aplikacja jest ustawiona tak, by ludzie logowali się na twoich własnych stronach, ale ten projekt wysyła ich na stronę Bridge. Zmień Your app → Users sign in → On Bridge's pages albo usuń `hosted` z kodu.",
 	'phone.useEmail': "Użyj adresu e-mail",
 	'phone.signedIn': "Zalogowano",

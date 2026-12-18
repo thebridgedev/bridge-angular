@@ -127,7 +127,7 @@ export const MESSAGES: Readonly<Record<string, string>> = {
 	'phone.failed': "Noget gik galt. Hent en ny kode for at prøve igen.",
 	'phone.off': "Login med telefonen er ikke slået til for denne app.",
 	'login.notSetUp': "Login er ikke sat op endnu.",
-	'login.mismatch.hostedPageOff': "Denne app er indstillet til at logge folk ind på Bridges hostede side, men den side er slået fra for appen, og dette projekt viser login-siderne i appen. Skift Your app → Users sign in → In your app.",
+	'login.mismatch.hostedPageOff': "Denne app er indstillet til at logge folk ind på Bridges hostede side, men den side er slået fra for appen. Skift Your app → Users sign in → In your app.",
 	'login.mismatch.codeUsesHosted': "Denne app er indstillet til at logge folk ind på dine egne sider, men dette projekt sender dem til Bridges hostede side. Skift Your app → Users sign in → On Bridge's pages, eller fjern `hosted` fra koden.",
 	'phone.useEmail': "Brug e-mail i stedet",
 	'phone.signedIn': "Du er logget ind",

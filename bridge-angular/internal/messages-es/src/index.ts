@@ -127,7 +127,7 @@ export const MESSAGES: Readonly<Record<string, string>> = {
 	'phone.failed': "Algo salió mal. Obtén un código nuevo para volver a intentarlo.",
 	'phone.off': "El inicio de sesión con el teléfono no está activado para esta app.",
 	'login.notSetUp': "El inicio de sesión aún no está configurado.",
-	'login.mismatch.hostedPageOff': "Esta app está configurada para que la gente inicie sesión en la página alojada de Bridge, pero esa página está desactivada para ella, y este proyecto muestra las páginas de inicio de sesión en la app. Cambia Your app → Users sign in → In your app.",
+	'login.mismatch.hostedPageOff': "Esta app está configurada para que la gente inicie sesión en la página alojada de Bridge, pero esa página está desactivada para ella. Cambia Your app → Users sign in → In your app.",
 	'login.mismatch.codeUsesHosted': "Esta app está configurada para que la gente inicie sesión en tus propias páginas, pero este proyecto la envía a la página alojada de Bridge. Cambia Your app → Users sign in → On Bridge's pages, o quita `hosted` del código.",
 	'phone.useEmail': "Usar el correo electrónico",
 	'phone.signedIn': "Has iniciado sesión",

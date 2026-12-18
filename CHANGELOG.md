@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [1.0.0-alpha.3] - 2026-12-18
+
 Caught up with lead version `@nebulr-group/bridge-svelte` 1.0.0-alpha.45 plus its sign-in mismatch message (TBP-1354, bridge-svelte#133, unreleased). On `@nebulr-group/bridge-auth-core` 1.0.0-alpha.38 (was 1.0.0-alpha.37): `signInMismatch` (TBP-1354).
 
 ### Added

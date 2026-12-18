@@ -11,6 +11,7 @@ import {
 	isCodePage,
 	isTvLike,
 	me,
+	mismatchBlocks,
 	mismatchOf,
 	mismatchText,
 	parseAuthPage,
@@ -203,9 +204,11 @@ export class BridgeAuthPage {
 	 */
 	protected readonly phone = signal<PhoneSignIn | null | undefined>(this.config?.signInRequests || this.config?.serverSession ? null : undefined);
 	/**
-	 * Whether the app's "Users sign in" setting and this code disagree: then the sign-in page says so (the developer's
-	 * message in development, "Sign-in isn't set up yet." otherwise) instead of handing over to a page that cannot sign
-	 * anyone in. Undefined while asked; never on a page that signs in for other apps.
+	 * Whether the app's "Users sign in" setting and this code disagree (one console warning either way). A hosted page
+	 * that is off: the sign-in pages say so instead of handing over to it (the developer's message in development,
+	 * "Sign-in isn't set up yet." otherwise). The code's `hosted` while the app signs in on its own pages: the developer's
+	 * message in development; in production the page hands over as before. Undefined while asked; never on a page that
+	 * signs in for other apps.
 	 */
 	private readonly checksSetting = !this.config?.signInRequests;
 	protected readonly mismatch = signal<SignInMismatch | null | undefined>(this.checksSetting ? undefined : null);
@@ -282,16 +285,19 @@ export class BridgeAuthPage {
 		});
 	}
 
-	/**
-	 * The mismatch this page shows: on sign-in; on sign-up when sign-up would also hand over to Bridge's page (the setting
-	 * says so, or the code's `hosted` in server session mode).
-	 */
+	/** The mismatch this page shows instead of going on, or null: only on a page that hands over to Bridge's hosted page. */
 	protected mismatchOn(page: string): SignInMismatch | null {
 		const disagree = this.mismatch();
 		if (!disagree) return null;
-		if (page === 'sign-in') return disagree;
-		if (page === 'sign-up' && (disagree === 'hosted-page-off' || (this.config?.serverSession && this.config?.hosted))) return disagree;
-		return null;
+		return mismatchBlocks(disagree, this.handsOver(page)) ? disagree : null;
+	}
+
+	/** Whether this page hands over to Bridge's hosted page, as the template's branches decide. */
+	private handsOver(page: string): boolean {
+		const hosted = Boolean(this.config?.hosted);
+		if (page === 'sign-in') return hosted || Boolean(this.onHosted());
+		if (page === 'sign-up') return Boolean(this.onHosted()) || (Boolean(this.config?.serverSession) && hosted);
+		return false;
 	}
 
 	protected mismatchMessage(disagree: SignInMismatch): string {

@@ -1,7 +1,7 @@
 import { afterNextRender, ChangeDetectionStrategy, Component, computed, effect, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
-import { readReturnTo, signInPlaceOf, signsInOnHostedPage, withReturnTo } from '@nebulr-group/bridge-auth-core';
+import { readReturnTo, signInPlaceOf, signsInOnHostedPage, withReturnTo, type SignInMismatch } from '@nebulr-group/bridge-auth-core';
 import {
 	chooseEmail,
 	emailChosen,
@@ -11,6 +11,9 @@ import {
 	isCodePage,
 	isTvLike,
 	me,
+	mismatchBlocks,
+	mismatchOf,
+	mismatchText,
 	parseAuthPage,
 	peekConfig,
 	phoneSignInOf,
@@ -19,6 +22,7 @@ import {
 	signedIn,
 	useServerSignIn,
 	useTranslator,
+	warnMismatch,
 	type BridgeMessages,
 	type PhoneSignIn,
 } from '@nebulr-group/bridge-angular/internal/core';
@@ -80,8 +84,12 @@ import { WorkspaceChooser } from '@nebulr-group/bridge-angular/internal/workspac
 		@if (current(); as p) {
 			<div [attr.data-bridge-auth-route]="p" style="display: contents">
 				<div class="bridge-auth-page">
-					@if (((p === 'sign-in' || p === 'sign-up') && onHosted() === null) || ((p === 'phone' || (p === 'sign-in' && (config?.hosted || onHosted()))) && phone() === undefined)) {
+					@if (((p === 'sign-in' || p === 'sign-up') && (onHosted() === null || mismatch() === undefined)) || ((p === 'phone' || (p === 'sign-in' && (config?.hosted || onHosted()))) && phone() === undefined)) {
 						<div class="bridge-auth-settling" data-bridge-auth-settling><bridge-spinner [size]="24" /></div>
+					} @else if (mismatchOn(p); as disagree) {
+						<bridge-auth-form-wrapper [heading]="t()('login.heading')" [attr.data-bridge-sign-in-mismatch]="disagree">
+							<bridge-alert variant="error">{{ mismatchMessage(disagree) }}</bridge-alert>
+						</bridge-auth-form-wrapper>
 					} @else if (p === 'phone') {
 						@if (phone() === null) {
 							<bridge-auth-form-wrapper [heading]="t()('phone.heading')" data-bridge-phone-off>
@@ -195,6 +203,15 @@ export class BridgeAuthPage {
 	 * signs in for other apps' requests (Bridge's hosted page) never offers it: the code would sign in this page, not the app.
 	 */
 	protected readonly phone = signal<PhoneSignIn | null | undefined>(this.config?.signInRequests || this.config?.serverSession ? null : undefined);
+	/**
+	 * Whether the app's "Users sign in" setting and this code disagree (one console warning either way). A hosted page
+	 * that is off: the sign-in pages say so instead of handing over to it (the developer's message in development,
+	 * "Sign-in isn't set up yet." otherwise). The code's `hosted` while the app signs in on its own pages: the developer's
+	 * message in development; in production the page hands over as before. Undefined while asked; never on a page that
+	 * signs in for other apps.
+	 */
+	private readonly checksSetting = !this.config?.signInRequests;
+	protected readonly mismatch = signal<SignInMismatch | null | undefined>(this.checksSetting ? undefined : null);
 
 	/**
 	 * Server session mode with the app's own forms (TBP-1319, the default): the app's server starts the sign-in, and the
@@ -223,11 +240,16 @@ export class BridgeAuthPage {
 	constructor() {
 		afterNextRender(() => {
 			this.tvLike.set(isTvLike());
-			if (!this.asks && this.phone() === null) return;
+			if (!this.asks && this.phone() === null && !this.checksSetting) return;
 			getBridge()
 				.signIn.options()
 				.then((found) => {
 					this.phone.set(phoneSignInOf(found));
+					if (this.checksSetting) {
+						const disagree = mismatchOf(found, this.config?.hosted);
+						this.mismatch.set(disagree);
+						if (disagree !== null) warnMismatch(disagree);
+					}
 					if (!this.asks) return;
 					const place = signInPlaceOf(found);
 					if (place !== null) this.hostedReturn.set(new URL(place.returnPath, location.origin).toString());
@@ -236,6 +258,7 @@ export class BridgeAuthPage {
 				.catch(() => {
 					this.phone.set(null);
 					this.onHosted.set(false);
+					this.mismatch.set(null);
 				});
 		});
 
@@ -260,6 +283,25 @@ export class BridgeAuthPage {
 			if ((current !== 'profile' && current !== 'device' && current !== 'security' && current !== 'team') || session().status === 'loading' || signedIn()) return;
 			void this.router.navigateByUrl(withReturnTo(`${this.authBase}/sign-in`, `${location.pathname}${location.search}`, this.config?.returnToParam), { replaceUrl: true });
 		});
+	}
+
+	/** The mismatch this page shows instead of going on, or null: only on a page that hands over to Bridge's hosted page. */
+	protected mismatchOn(page: string): SignInMismatch | null {
+		const disagree = this.mismatch();
+		if (!disagree) return null;
+		return mismatchBlocks(disagree, this.handsOver(page)) ? disagree : null;
+	}
+
+	/** Whether this page hands over to Bridge's hosted page, as the template's branches decide. */
+	private handsOver(page: string): boolean {
+		const hosted = Boolean(this.config?.hosted);
+		if (page === 'sign-in') return hosted || Boolean(this.onHosted());
+		if (page === 'sign-up') return Boolean(this.onHosted()) || (Boolean(this.config?.serverSession) && hosted);
+		return false;
+	}
+
+	protected mismatchMessage(disagree: SignInMismatch): string {
+		return mismatchText(disagree, this.t());
 	}
 
 	protected readonly useEmail = (): void => {

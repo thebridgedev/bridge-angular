@@ -2,6 +2,15 @@
 
 ## [Unreleased]
 
+## [1.0.0-alpha.4] - 2026-12-21
+
+Caught up with lead `@nebulr-group/bridge-svelte` 1.0.0-alpha.47. On `@nebulr-group/bridge-auth-core` 1.0.0-alpha.39 (was alpha.38): the server sign-in session's clear answer when Bridge refuses a sign-in (TBP-1355, TBP-1360).
+
+### Fixed
+
+- **A sign-in that Bridge refuses says why (TBP-1355), as in bridge-svelte.** With the server sign-in session (`bridgeSession({ session })` in `server.ts`), when Bridge refuses the sign-in request, for example because `https://<your app>/auth/session/callback` is not registered as a sign-in return, `/auth/session/start` now answers 500 `misconfigured` with Bridge's reason and what to fix ("Bridge refused… register <callback>"), and says so in the server log, instead of 503 "Bridge cannot be reached". From auth-core 1.0.0-alpha.39; no change in this package's code.
+- **The README's server rendering builds in an app made by `ng new --ssr` (TBP-1341).** Two steps were wrong or missing, both found by making the test app with the Angular CLI's own starter: `ng new --ssr` prerenders every page (`RenderMode.Prerender` for `'**'`), and its build failed on Bridge's pages with "The route 'auth/**' is set for prerendering but has a defined matcher"; the README and the server guide now say to render the pages on the server (`{ path: '**', renderMode: RenderMode.Server }` in `src/app/app.routes.server.ts`), and the guide no longer says `ng new --ssr` does that already. And the README's `server.ts` line `res.locals.bridge` failed the starter's type check (`noPropertyAccessFromIndexSignature`: "Property 'bridge' comes from an index signature"); the README, the server guide and the message a page rendered without `bridgeSession` shows now say `res.locals['bridge']`. No change in what the package does. The packed-package test now makes its apps with `ng new --defaults` and `ng new --defaults --ssr` on Angular 21 and 22, on every pull request, before every publish and nightly.
+
 ## [1.0.0-alpha.3] - 2026-12-18
 
 Caught up with lead version `@nebulr-group/bridge-svelte` 1.0.0-alpha.45 plus its sign-in mismatch message (TBP-1354, bridge-svelte#133, unreleased). On `@nebulr-group/bridge-auth-core` 1.0.0-alpha.38 (was 1.0.0-alpha.37): `signInMismatch` (TBP-1354).

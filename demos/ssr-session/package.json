@@ -17,8 +17,8 @@
 		"@angular/platform-server": "~21.2.0",
 		"@angular/router": "~21.2.0",
 		"@angular/ssr": "~21.2.0",
-		"@nebulr-group/bridge-angular": "file:../../nebulr-group-bridge-angular-1.0.0-alpha.2.tgz",
-		"@nebulr-group/bridge-auth-core": "1.0.0-alpha.37",
+		"@nebulr-group/bridge-angular": "file:../../nebulr-group-bridge-angular-1.0.0-alpha.4.tgz",
+		"@nebulr-group/bridge-auth-core": "1.0.0-alpha.39",
 		"express": "^5.1.0",
 		"rxjs": "~7.8.0",
 		"tslib": "^2.3.0"

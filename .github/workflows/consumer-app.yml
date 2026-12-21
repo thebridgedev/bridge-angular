@@ -1,5 +1,6 @@
-# TBP-741: a small Angular app (.github/fixtures/ng-app) gets the packed package, builds, starts with a fake Bridge and is
-# smoke-tested in Chromium. Called by supported-versions.yml for each supported Angular major.
+# TBP-741, TBP-1341: a fresh app made by the Angular CLI's own starter (ng new, and ng new --ssr) gets the packed package
+# and the README's changes, builds, starts with a fake Bridge and is smoke-tested in Chromium. Called by
+# supported-versions.yml and starter-nightly.yml for each supported Angular major.
 name: App from the packed package
 
 on:

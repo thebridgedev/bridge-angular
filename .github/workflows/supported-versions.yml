@@ -1,6 +1,7 @@
 # Supported versions (TBP-825): bridge-angular supports Angular 21 and 22 and proves it on both on every pull request and
-# before every publish: a real app built from the packed package with the Angular CLI's default budgets, started and
-# smoke-tested in Chromium on each (TBP-741, consumer-app.yml). The package itself is built with Angular 21 (partial
+# before every publish: a real app made by `ng new` (and `ng new --ssr`), built from the packed package with the Angular
+# CLI's default budgets, started and smoke-tested in Chromium on each (TBP-741, TBP-1341, consumer-app.yml; also
+# nightly, starter-nightly.yml). The package itself is built with Angular 21 (partial
 # compilation, linked by each app's own compiler). A publish workflow must `needs:` this one.
 name: Supported versions
 

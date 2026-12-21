@@ -4,7 +4,7 @@
 
 **Supported versions:** Angular 21 and 22 (peer ranges `@angular/core`, `@angular/common`, `@angular/router` and `@angular/platform-browser` `^21.0.0 || ^22.0.0`). Both are built and tested from the packed package before every publish.
 
-> **This is the 1.0 alpha**, built from `@nebulr-group/bridge-svelte` 1.0.0-alpha.43 and its server sign-in session, on `@nebulr-group/bridge-auth-core` 1.0.0-alpha.38 and the new Bridge API. It installs from the `alpha` tag. It runs in the browser, or renders pages on the server with the server sign-in session (**an app that renders pages on the server now needs a session secret**, see below), and signs people in with email and password, passkeys, email codes and links, and the providers the app turns on. It works in zoneless apps.
+> **This is the 1.0 alpha**, built from `@nebulr-group/bridge-svelte` 1.0.0-alpha.47 and its server sign-in session, on `@nebulr-group/bridge-auth-core` 1.0.0-alpha.39 and the new Bridge API. It installs from the `alpha` tag. It runs in the browser, or renders pages on the server with the server sign-in session (**an app that renders pages on the server now needs a session secret**, see below), and signs people in with email and password, passkeys, email codes and links, and the providers the app turns on. It works in zoneless apps.
 
 **[The Bridge](https://thebridge.dev/?utm_source=npm&utm_medium=readme&utm_campaign=bridge-angular)** is a hosted backend for SaaS apps: sign-in, multi-tenant workspaces, Stripe subscriptions with plan limits, and feature flags, managed from one dashboard.
 
@@ -72,19 +72,23 @@ The sign-in pages, the billing pages, the stylesheet and the screens' words in e
 With Angular SSR (`ng new --ssr`), the server signs people in itself (TBP-1319): the session lives in two cookies the page cannot read, so a page rendered on the server, and the very first page after sign-in, know who is signed in, and a signed-out visitor never gets a protected page's HTML. **An app that renders pages on the server now needs a session secret**: your app's own, at least 32 characters, separate from the app key. Without it `bridgeSession` refuses to start (never while `ng build` loads `server.ts`).
 
 ```ts
+// src/app/app.routes.server.ts: render every page on the server (`ng new --ssr` prerenders them, and Bridge's pages
+// cannot be prerendered: the build fails on them)
+export const serverRoutes: ServerRoute[] = [{ path: '**', renderMode: RenderMode.Server }];
+
 // src/server.ts: BRIDGE_ISSUER, BRIDGE_APP_KEY and BRIDGE_SESSION_SECRET from the server's environment
 import { bridgeSession } from '@nebulr-group/bridge-angular/server';
 
 app.use(bridgeSession()); // after express.static, before Angular's handler
 app.use((req, res, next) => {
   angularApp
-    .handle(req, { bridge: res.locals.bridge }) // who is signed in, for the render
+    .handle(req, { bridge: res.locals['bridge'] }) // who is signed in, for the render
     .then((response) => (response ? writeResponseToNodeResponse(response, res) : next()))
     .catch(next);
 });
 ```
 
-Register `https://<your app>/auth/session/callback` as a sign-in return. `provideBridge` needs nothing more: on the server its route rules decide the page, and calls with `HttpClient` to your own API carry the person's token. See [Your server](../learning/server/server.md#pages-rendered-on-the-server-the-sign-in-session).
+To keep prerendering some of your own public pages, list them with `RenderMode.Prerender` before `'**'` (a prerendered page knows nobody). Register `https://<your app>/auth/session/callback` as a sign-in return. `provideBridge` needs nothing more: on the server its route rules decide the page, and calls with `HttpClient` to your own API carry the person's token. See [Your server](../learning/server/server.md#pages-rendered-on-the-server-the-sign-in-session).
 
 ### On your server
 

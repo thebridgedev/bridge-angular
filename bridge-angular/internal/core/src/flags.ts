@@ -57,7 +57,8 @@ export function requireFlag(key: string, options: { redirectTo?: string } = {}):
 		const client = getBridge();
 		await client.ready.catch(() => undefined);
 		if (get(client.flags.status) !== 'ready') await client.flags.load().catch(() => undefined);
-		if (client.flags.enabled(key)) return true;
+		// A route decision: the app's hints alone, never the page's own (`setHints`).
+		if (client.flags.forRoutes().enabled(key)) return true;
 		if (options.redirectTo !== undefined) return router.parseUrl(options.redirectTo);
 		return false;
 	};

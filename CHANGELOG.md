@@ -2,6 +2,21 @@
 
 ## [Unreleased]
 
+## [1.0.0-alpha.6] - 2026-12-23
+
+Caught up with lead `@nebulr-group/bridge-svelte` 1.0.0-alpha.50 (hints that reach route rules, TBP-1368). On `@nebulr-group/bridge-auth-core` 1.0.0-alpha.41 (was alpha.40).
+
+### Added
+
+- **`provideBridge({ hints, hintsTimeoutMs })`: the hints can be a function (TBP-1368), as in bridge-svelte.** `hints: ({ workspace }) => hints | Promise<hints>`, `workspace` being `{ id }`, or null for a visitor. It is called before the first flag load, so the first route decision already has its answer (the guard waits for it), and again at every workspace switch. The old workspace's hints are dropped at once and never used for the new one. Fixed hints keep working. A function that throws or takes longer than `hintsTimeoutMs` (default 2000) gives no hints, so a flag that needs one stays off and the route stays closed, with a `[bridge]` warning once per session.
+- **The server's hints: `bridgeSession({ hints, hintsTimeoutMs })` (`/server`).** `hints: (request, actor) => hints | Promise<hints>`, `actor` being the verified caller, or null for a visitor. Asked at most once per request, only when a page's flag rule is read, so provideBridge()'s guard decides the page on the server with them. Fails closed the same way, with a `[bridge]` warning once per process.
+
+### Changed
+
+- **Fixed `hints` now go with the first flag load.** Before, they were set once the client had started, which meant a second load.
+- **`flags.setHints` is the page's layer, and never changes a route decision.** The route guard and `requireFlag` (a `CanActivateFn`) read auth-core's `flags.forRoutes()` (the results route rules read: app hints only).
+- **Hint keys starting with `bridge:` are left out** of every app hint (auth-core alpha.41), with one `[bridge]` warning.
+
 ## [1.0.0-alpha.5] - 2026-12-23
 
 Caught up with lead `@nebulr-group/bridge-svelte` 1.0.0-alpha.49 (the signed-in person's role and privileges, TBP-1367). On `@nebulr-group/bridge-auth-core` 1.0.0-alpha.40 (was alpha.39).

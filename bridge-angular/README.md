@@ -4,7 +4,7 @@
 
 **Supported versions:** Angular 21 and 22 (peer ranges `@angular/core`, `@angular/common`, `@angular/router` and `@angular/platform-browser` `^21.0.0 || ^22.0.0`). Both are built and tested from the packed package before every publish.
 
-> **This is the 1.0 alpha**, built from `@nebulr-group/bridge-svelte` 1.0.0-alpha.49 and its server sign-in session, on `@nebulr-group/bridge-auth-core` 1.0.0-alpha.40 and the new Bridge API. It installs from the `alpha` tag. It runs in the browser, or renders pages on the server with the server sign-in session (**an app that renders pages on the server now needs a session secret**, see below), and signs people in with email and password, passkeys, email codes and links, and the providers the app turns on. It works in zoneless apps.
+> **This is the 1.0 alpha**, built from `@nebulr-group/bridge-svelte` 1.0.0-alpha.50 and its server sign-in session, on `@nebulr-group/bridge-auth-core` 1.0.0-alpha.41 and the new Bridge API. It installs from the `alpha` tag. It runs in the browser, or renders pages on the server with the server sign-in session (**an app that renders pages on the server now needs a session secret**, see below), and signs people in with email and password, passkeys, email codes and links, and the providers the app turns on. It works in zoneless apps.
 
 **[The Bridge](https://thebridge.dev/?utm_source=npm&utm_medium=readme&utm_campaign=bridge-angular)** is a hosted backend for SaaS apps: sign-in, multi-tenant workspaces, Stripe subscriptions with plan limits, and feature flags, managed from one dashboard.
 
@@ -94,6 +94,10 @@ To keep prerendering some of your own public pages, list them with `RenderMode.P
 
 To check the token each call to your API carries, use a backend package: `@nebulr-group/bridge-nestjs`, or auth-core's `createBridgeServer` (both need your app's key and refuse to start without it).
 
+### Hints that reach route rules
+
+A flag's rule can read a hint your app knows (`dashboard-preview` with the rule `betaEnrolled eq true`). Route hints come from two functions: `provideBridge({ hints: async ({ workspace }) => ({ betaEnrolled: ... }) })` in the browser, asked before the first flag load and at every workspace switch, and `bridgeSession({ hints: async (req, actor) => ({ betaEnrolled: actor?.workspaceId ? await db.isBetaEnrolled(actor.workspaceId) : false }) })` on the server, asked once per request before the page is decided there. Keep them quick and cached per workspace; one that throws or takes longer than `hintsTimeoutMs` (2000) leaves the route closed. `getBridge().flags.setHints(...)` is for things that change on a page and never affects a route rule. Browser hints can be changed by the visitor, so a route that protects data is decided on the server with the server's hints. Who the person is always comes from the token. More in [Feature flags](https://github.com/thebridgedev/bridge-angular/blob/v1/learning/flags/flags.md#hints).
+
 ## What it gives you
 
 Components are standalone, with the bridge-svelte name as the class (the pages and their parts import from `/auth`, `/profile`, `/billing` or `/team`; the rest from the main entry) and `bridge-<name>` as the element (`SignInForm` is `<bridge-sign-in-form>`). Their inputs have bridge-svelte's prop names; callbacks (`onError`, `onDone`, …) are inputs that take a function; a snippet prop takes an `<ng-template>`; a two-way prop is a model (`[(value)]`).
@@ -108,7 +112,7 @@ Components are standalone, with the bridge-svelte name as the class (the pages a
 | Team | `TeamPanel`, `MemberList`, `InviteDialog`, `InviteList`, `EditMemberDialog`, `WorkspaceForm`, `ProfileForm` |
 | State | `session`, `user`, `workspace`, `workspaces`, `me`, `flags`, `billing`, `plans`, `usage`, `liveStatus` (Angular signals, which also keep `subscribe`), `getBridge()` |
 | Hand-off | `HandoffSignIn`, `readHandoff`, `handoffSignIn`: a sign-in page for a command-line tool |
-| Server | `@nebulr-group/bridge-angular/server`: `bridgeSession(options)`, the server sign-in session for pages rendered on the server |
+| Server | `@nebulr-group/bridge-angular/server`: `bridgeSession(options)`, the server sign-in session for pages rendered on the server (with `hints` for the page rules) |
 | Hosted mode | `hosted: {}` in the config: `/auth/sign-in` sends people to the page Bridge hosts for the app, and `/auth/callback` finishes the sign-in when they come back |
 
 All the guides: [the learning docs](../learning/README.md).

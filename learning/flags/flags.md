@@ -124,10 +124,30 @@ provideBridge({
 
 ## Hints
 
-A rule may read values your page knows, such as a country. Pass them as hints:
+A flag's rule can read a hint: a fact your app knows, such as "this workspace is in the beta". Route hints come from two functions, one in the browser and one on the server. `setHints` is for things that change on a page.
+
+The example: a beta dashboard. The flag `dashboard-preview` has the rule `betaEnrolled eq true`, and the route rule `{ path: 'dashboard-preview', featureFlag: 'dashboard-preview', redirectTo: '/dashboard' }` sends everyone else away.
 
 ```ts
-provideBridge({ issuer: environment.bridgeIssuer, hints: { country: 'SE' } });
+// app.config.ts: called before the first flag load, so the first route decision has its answer, and at every workspace switch.
+provideBridge({
+  issuer: environment.bridgeIssuer,
+  rules,
+  hints: async ({ workspace }) => ({ betaEnrolled: workspace ? await beta.isEnrolled(workspace.id) : false }),
+});
 ```
 
-Who the person is always comes from their token, never from a hint.
+```ts
+// server.ts, with server-side rendering: the server decides the page with its own hints.
+app.use(bridgeSession({
+  hints: async (req, actor) => ({ betaEnrolled: actor?.workspaceId ? await db.isBetaEnrolled(actor.workspaceId) : false }),
+}));
+```
+
+- `workspace` is `{ id }`, or null for a visitor; on the server `actor` is the verified caller, or null. Keep the lookup quick and cache it per workspace: it runs before the page's route decision.
+- Fixed hints work too (`hints: { country: 'SE' }`) and go with the first flag load.
+- If a function throws or takes longer than `hintsTimeoutMs` (2000 by default), the decision is made without your hints: the flag stays off and the route stays closed. A `[bridge]` warning says so once.
+- When the person switches workspace, the old workspace's hints are dropped at once and the function is asked again.
+- `getBridge().flags.setHints({ page: 'charts' })` is for things that change on a page. It adds to the app's hints (and wins on the same key) for what the page shows, and never changes a route decision.
+- Browser hints can be changed by the visitor. A route that protects data is decided on the server, with the server's hints (and the app's own API checks its own).
+- Who the person is always comes from their token, never from a hint. Keys starting with `bridge:` are The Bridge's own facts and are left out.

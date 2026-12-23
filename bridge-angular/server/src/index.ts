@@ -23,8 +23,9 @@
  * browser, which then takes 5-minute access tokens from the server.
  */
 import type { SessionState } from '@nebulr-group/bridge-auth-core';
-import { BridgeRefusal, createBridgeServer, type Actor, type BridgeServer, type BridgeServerOptions, type ServerSessionOptions } from '@nebulr-group/bridge-auth-core/server';
+import { BridgeRefusal, createBridgeServer, type Actor, type BridgeServer, type BridgeServerOptions, type Hint, type ServerSessionOptions } from '@nebulr-group/bridge-auth-core/server';
 import type { RequestBridge, ServerFlagReader } from '@nebulr-group/bridge-angular/internal/core';
+import { HINTS_TIMEOUT_MS, serverHints } from './hints';
 import { buildingAt, SERVER_PART, VERSION } from './shared';
 
 /** The parts of Node's (and Express's) request the middleware reads. */
@@ -68,6 +69,17 @@ interface SessionOptions extends Omit<BridgeServerOptions, 'issuer' | 'session'>
 	 * instead (every 5 seconds; a refusal comes within about 10 seconds). @default 'polling'
 	 */
 	readonly revocationUpdates?: 'live' | 'polling';
+	/**
+	 * The app's hints for the route rules the render decides: `(request, actor) => hints | Promise<hints>`, `actor`
+	 * being the verified caller, or null for a visitor. Asked at most once per request, only when a rule's flag is read,
+	 * before provideBridge()'s guard decides the page on the server. It runs for every page request with a flag rule:
+	 * keep it to a quick lookup, cached per workspace. Fails closed: if it throws or takes longer than `hintsTimeoutMs`,
+	 * the page is decided with no app hints (a flag that needs one stays off), with a `[bridge]` warning once per
+	 * process. Keys starting with `bridge:` are left out; who the person is always comes from the token.
+	 */
+	readonly hints?: (request: NodeRequest, actor: Actor | null) => Readonly<Record<string, Hint>> | Promise<Readonly<Record<string, Hint>>>;
+	/** How long `hints` may take. @default 2000 */
+	readonly hintsTimeoutMs?: number;
 }
 
 const env = (name: string): string | undefined => (globalThis as { process?: { env?: Record<string, string | undefined> } }).process?.env?.[name];
@@ -93,7 +105,9 @@ export function bridgeSession(options: SessionOptions = {}): (req: NodeRequest, 
 			"[bridge] bridgeSession has no app key. Pass `appKey`, or set BRIDGE_APP_KEY in the server's environment (never in an environment file the browser gets): the server trades sign-in codes, renews and ends sessions with it, and reads the app's revocation list with it.",
 		);
 	}
-	const { session: given, issuer: _issuer, appKey: _appKey, ...rest } = options;
+	const { session: given, issuer: _issuer, appKey: _appKey, hints, hintsTimeoutMs = HINTS_TIMEOUT_MS, ...rest } = options;
+	if (hints !== undefined && typeof hints !== 'function') throw new Error('[bridge] bridgeSession({ hints }) is a function (request, actor) => hints.');
+	if (!(Number.isFinite(hintsTimeoutMs) && hintsTimeoutMs > 0)) throw new Error(`[bridge] bridgeSession({ hintsTimeoutMs }) is a number of milliseconds above 0; got ${String(hintsTimeoutMs)}.`);
 	const secret = given?.secret ?? env('BRIDGE_SESSION_SECRET') ?? '';
 	const session: ServerSessionOptions = { ...given, secret };
 	// auth-core refuses a missing or short secret, a bad base or origin, with its own `[bridge] …` message.
@@ -143,8 +157,9 @@ export function bridgeSession(options: SessionOptions = {}): (req: NodeRequest, 
 					origin,
 					base,
 					flags: () =>
-						(flags ??= server.flags
-							.forRequest({ headers: authorization === null ? new Headers() : new Headers({ authorization }) })
+						(flags ??= (hints === undefined ? Promise.resolve({}) : serverHints(hints, [req, actor] as [NodeRequest, Actor | null], hintsTimeoutMs))
+							// The app's hints for this request decide the page's flag rules.
+							.then((appHints) => server.flags.forRequest({ headers: authorization === null ? new Headers() : new Headers({ authorization }) }, appHints))
 							.then((set): ServerFlagReader => ({ enabled: (key: string) => set.enabled(key) }))
 							.catch(() => NO_FLAGS)),
 				},

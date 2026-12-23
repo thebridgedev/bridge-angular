@@ -569,6 +569,13 @@ describe('bridgeSession({ hints }): the app hints reach the page rules (TBP-1368
 				contexts.push(context);
 				return Response.json({ flags: [{ key: 'dashboard-preview', value: context['betaEnrolled'] === true, reason: 'TARGETING_MATCH' }] });
 			}
+			// The stand-in lists no visitor flags endpoint: list Bridge's.
+			if (request.url.endsWith('/.well-known/openid-configuration')) {
+				const metadata = (await (await bridge.fetch(request)).json()) as { bridge_app?: string; bridge_endpoints?: Record<string, Record<string, string>> };
+				const v2 = metadata.bridge_endpoints?.['2'];
+				if (v2 !== undefined) v2['flags_visitor'] = `${new URL(request.url).origin}/v2/flags/apps/${metadata.bridge_app ?? 'app'}`;
+				return Response.json(metadata);
+			}
 			return bridge.fetch(request);
 		}) as typeof fetch;
 		const app = appFor(bridge, { fetch: fetchFn, hints, ...more });
@@ -612,6 +619,14 @@ describe('bridgeSession({ hints }): the app hints reach the page rules (TBP-1368
 		await part?.flags();
 		await part?.flags();
 		expect(callers.slice(before)).toEqual([ALICE.id]);
+	});
+
+	it("decides a visitor's page with the visitor's hints: on with the hint, off without it", async () => {
+		const on = await withHints(() => ({ betaEnrolled: true }));
+		expect((await (await on.page(null))?.flags())?.enabled('dashboard-preview')).toBe(true);
+		expect(on.contexts.at(-1)).toEqual({ betaEnrolled: true });
+		const off = await withHints(() => ({}));
+		expect((await (await off.page(null))?.flags())?.enabled('dashboard-preview')).toBe(false);
 	});
 
 	it('gives a visitor null for the caller', async () => {

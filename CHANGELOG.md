@@ -2,6 +2,14 @@
 
 ## [Unreleased]
 
+## [1.0.0-alpha.7] - 2026-12-23
+
+Caught up with lead `@nebulr-group/bridge-svelte` 1.0.0-alpha.51 (its fixes for visitors). On `@nebulr-group/bridge-auth-core` 1.0.0-alpha.41.
+
+### Fixed
+
+- **A visitor's hints reach the page rules on the server.** With no one signed in, `bridgeSession`'s flag read asked `flags.forRequest`, which gives a visitor nothing: the `hints` function ran, but its answer was never sent, so a page that a hint turns on for visitors (`{ match: '/beta', public: true, featureFlag: 'beta' }`) was always refused in the server render. It now reads `flags.forVisitor(hints)`: the flags marked public, with the request's hints. The feature-flags guide's beta-dashboard rule is written with `match` (it said `path`). (bridge-svelte's other fix, a visitor let through an open API route a flag gates, has no counterpart here: `bridgeSession` decides no API routes, and the page guard already read the flag for visitors.)
+
 ## [1.0.0-alpha.6] - 2026-12-23
 
 Caught up with lead `@nebulr-group/bridge-svelte` 1.0.0-alpha.50 (hints that reach route rules, TBP-1368). On `@nebulr-group/bridge-auth-core` 1.0.0-alpha.41 (was alpha.40).

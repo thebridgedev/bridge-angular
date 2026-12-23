@@ -158,8 +158,9 @@ export function bridgeSession(options: SessionOptions = {}): (req: NodeRequest, 
 					base,
 					flags: () =>
 						(flags ??= (hints === undefined ? Promise.resolve({}) : serverHints(hints, [req, actor] as [NodeRequest, Actor | null], hintsTimeoutMs))
-							// The app's hints for this request decide the page's flag rules.
-							.then((appHints) => server.flags.forRequest({ headers: authorization === null ? new Headers() : new Headers({ authorization }) }, appHints))
+							// The app's hints for this request decide the page's flag rules. With no one signed in, what Bridge shows any
+							// visitor, with those hints (forRequest gives a visitor nothing).
+							.then((appHints) => (authorization === null ? server.flags.forVisitor(appHints) : server.flags.forRequest({ headers: new Headers({ authorization }) }, appHints)))
 							.then((set): ServerFlagReader => ({ enabled: (key: string) => set.enabled(key) }))
 							.catch(() => NO_FLAGS)),
 				},

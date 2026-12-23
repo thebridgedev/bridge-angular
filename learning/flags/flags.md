@@ -126,7 +126,7 @@ provideBridge({
 
 A flag's rule can read a hint: a fact your app knows, such as "this workspace is in the beta". Route hints come from two functions, one in the browser and one on the server. `setHints` is for things that change on a page.
 
-The example: a beta dashboard. The flag `dashboard-preview` has the rule `betaEnrolled eq true`, and the route rule `{ path: 'dashboard-preview', featureFlag: 'dashboard-preview', redirectTo: '/dashboard' }` sends everyone else away.
+The example: a beta dashboard. The flag `dashboard-preview` has the rule `betaEnrolled eq true`, and the route rule `{ match: '/dashboard-preview', featureFlag: 'dashboard-preview', redirectTo: '/dashboard' }` sends everyone else away.
 
 ```ts
 // app.config.ts: called before the first flag load, so the first route decision has its answer, and at every workspace switch.

@@ -4,7 +4,7 @@
 
 **Supported versions:** Angular 21 and 22 (peer ranges `@angular/core`, `@angular/common`, `@angular/router` and `@angular/platform-browser` `^21.0.0 || ^22.0.0`). Both are built and tested from the packed package before every publish.
 
-> **This is the 1.0 alpha**, built from `@nebulr-group/bridge-svelte` 1.0.0-alpha.47 and its server sign-in session, on `@nebulr-group/bridge-auth-core` 1.0.0-alpha.39 and the new Bridge API. It installs from the `alpha` tag. It runs in the browser, or renders pages on the server with the server sign-in session (**an app that renders pages on the server now needs a session secret**, see below), and signs people in with email and password, passkeys, email codes and links, and the providers the app turns on. It works in zoneless apps.
+> **This is the 1.0 alpha**, built from `@nebulr-group/bridge-svelte` 1.0.0-alpha.49 and its server sign-in session, on `@nebulr-group/bridge-auth-core` 1.0.0-alpha.40 and the new Bridge API. It installs from the `alpha` tag. It runs in the browser, or renders pages on the server with the server sign-in session (**an app that renders pages on the server now needs a session secret**, see below), and signs people in with email and password, passkeys, email codes and links, and the providers the app turns on. It works in zoneless apps.
 
 **[The Bridge](https://thebridge.dev/?utm_source=npm&utm_medium=readme&utm_campaign=bridge-angular)** is a hosted backend for SaaS apps: sign-in, multi-tenant workspaces, Stripe subscriptions with plan limits, and feature flags, managed from one dashboard.
 

@@ -2,6 +2,14 @@
 
 ## [Unreleased]
 
+## [1.0.0-alpha.5] - 2026-12-23
+
+Caught up with lead `@nebulr-group/bridge-svelte` 1.0.0-alpha.49 (the signed-in person's role and privileges, TBP-1367). On `@nebulr-group/bridge-auth-core` 1.0.0-alpha.40 (was alpha.39).
+
+### Added
+
+- **The signed-in person's role and privileges (TBP-1367), as in bridge-svelte.** The `session` signal's `workspace` is now `{ id, standing, role, privileges }`: `role` (`string | null`) and `privileges` (`readonly string[]`), read from the access token by auth-core, again at every renewal and workspace switch, and kept across a reload. With the server sign-in session, the request context's `session` and the state sent to the browser carry them too, from the verified token (a state without them reads as `null` and `[]`). They are for display and the app's own choices: every gate is best made a feature flag, and on the page they are never a security check, because the server always checks again. They change at the next token renewal (minutes), not at once. The `workspace` signal is unchanged (its `role` still comes from the person's list of workspaces). Additive: nothing existing changes.
+
 ## [1.0.0-alpha.4] - 2026-12-21
 
 Caught up with lead `@nebulr-group/bridge-svelte` 1.0.0-alpha.47. On `@nebulr-group/bridge-auth-core` 1.0.0-alpha.39 (was alpha.38): the server sign-in session's clear answer when Bridge refuses a sign-in (TBP-1355, TBP-1360).

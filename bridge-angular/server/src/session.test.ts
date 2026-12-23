@@ -421,7 +421,7 @@ describe('server session: what Angular gets (bridge-angular rows)', () => {
 	it('gives the signed-in person the state read from the verified token, and the bearer only on the server part', async () => {
 		const { app, jar } = await signedIn();
 		const ran = await express(app, requestTo('/dashboard', jar, { headers: html }), { route: 'page' });
-		expect(ran.bridge?.session).toEqual({ status: 'signed-in', user: { id: ALICE.id, email: ALICE.email, emailVerified: true }, workspace: { id: 'ws-acme', standing: 'active' } });
+		expect(ran.bridge?.session).toEqual({ status: 'signed-in', user: { id: ALICE.id, email: ALICE.email, emailVerified: true }, workspace: { id: 'ws-acme', standing: 'active', role: 'OWNER', privileges: ['billing:manage', 'users:write'] } });
 		expect(ran.bridge?.[SERVER_PART]).toMatchObject({ authorization: `Bearer ${jar.cookies.get(AT) as string}`, origin: APP_ORIGIN, base: '/auth/session' });
 		// What a JSON copy of the state holds (as TransferState would write it): never a token.
 		expect(JSON.stringify(ran.bridge)).not.toMatch(/eyJ[\w-]+\.[\w-]+\.[\w-]+/);

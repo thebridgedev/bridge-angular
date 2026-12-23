@@ -65,7 +65,7 @@ function copyState(state: SessionState): SessionState {
 		return {
 			status: 'signed-in',
 			user: { id: state.user.id, email: state.user.email, emailVerified: state.user.emailVerified },
-			workspace: state.workspace === null ? null : { id: state.workspace.id, standing: state.workspace.standing },
+			workspace: state.workspace === null ? null : { id: state.workspace.id, standing: state.workspace.standing, role: state.workspace.role ?? null, privileges: [...(state.workspace.privileges ?? [])] },
 		};
 	}
 	if (state.status === 'signed-out') return { status: 'signed-out', reason: state.reason };

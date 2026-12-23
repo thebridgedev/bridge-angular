@@ -21,7 +21,7 @@ import { get } from './store';
 const ISSUER = 'https://bridge.test/identity-access/apps/app-acme';
 const ORIGIN = 'https://app.example.test';
 const TOKEN = 'eyJhbGciOiJQUzI1NiJ9.eyJzdWIiOiJ1c3ItYWxpY2UifQ.c2lnbmF0dXJl';
-const ALICE: SessionState = { status: 'signed-in', user: { id: 'usr-alice', email: 'alice@acme.test', emailVerified: true }, workspace: { id: 'ws-acme', standing: 'active' } };
+const ALICE: SessionState = { status: 'signed-in', user: { id: 'usr-alice', email: 'alice@acme.test', emailVerified: true }, workspace: { id: 'ws-acme', standing: 'active', role: 'ADMIN', privileges: ['users:write'] } };
 const SIGNED_OUT: SessionState = { status: 'signed-out', reason: 'never-signed-in' };
 const RULES: BridgeConfig['rules'] = [
 	{ match: '/', public: true },
@@ -103,6 +103,15 @@ describe('provideBridge() while the app renders on the server', () => {
 		const json = state.toJson();
 		expect(json).not.toContain(TOKEN);
 		expect(json).not.toMatch(/Bearer|eyJ/);
+	});
+
+	it("transfers the person's role and privileges, and reads a state without them as no role and no privileges", async () => {
+		const { role: _role, privileges: _privileges, ...bare } = (ALICE as Extract<SessionState, { status: 'signed-in' }>).workspace!;
+		const older = { ...ALICE, workspace: bare } as unknown as SessionState;
+		const { router } = server({ bridge: bridgeFor(older) });
+		await router.navigateByUrl('/dashboard');
+		const sent = TestBed.inject(TransferState).get(TRANSFERRED_SESSION, null);
+		expect(sent?.session).toEqual({ ...ALICE, workspace: { id: 'ws-acme', standing: 'active', role: null, privileges: [] } });
 	});
 
 	it('refuses to render a request without the session (Q5), and says how to set it up', () => {

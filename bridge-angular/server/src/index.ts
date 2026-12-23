@@ -288,6 +288,7 @@ function sessionStateOf(actor: Actor | null, authorization: string | null, ended
 	return {
 		status: 'signed-in',
 		user: { id: actor.id, email: actor.email ?? null, emailVerified: emailVerifiedOf(authorization) },
-		workspace: actor.workspaceId === null ? null : { id: actor.workspaceId, standing: actor.standing },
+		// The person's role and privileges, from the verified token: for display and the app's own choices, never a gate on the page.
+		workspace: actor.workspaceId === null ? null : { id: actor.workspaceId, standing: actor.standing, role: actor.role ?? null, privileges: actor.privileges ?? [] },
 	};
 }

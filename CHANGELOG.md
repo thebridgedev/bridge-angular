@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Changed
+
+- **Docs wording: your own server checks again (TBP-1367).** Where the docs say the signed-in person's role and privileges are never a security check on the page, they used to add "the server always checks again", which read as if Bridge's server did that check for your own endpoints. They now say: your server must check again (with a flag or the server Actor's privileges). Docs and doc comments only; no code change.
+
 ## [1.0.0-alpha.7] - 2026-12-23
 
 Caught up with lead `@nebulr-group/bridge-svelte` 1.0.0-alpha.51 (its fixes for visitors). On `@nebulr-group/bridge-auth-core` 1.0.0-alpha.41.
